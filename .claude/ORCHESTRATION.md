@@ -73,7 +73,7 @@ No subagent inherits the fatigue, sunk cost, or drifted assumptions of the sessi
 spawned it. The orchestrator itself is still one long session, which is why its state
 lives in files rather than in the conversation.
 
-Exception for re-checks: the evaluator is resumed with a delta prompt listing the applied fixes (Phase 4/5 deltas list the applied fixes plus every earlier required-fixes list); Phase 3 deltas quote newly written passages and Phase 3 attempt 3 is a fresh spawn per `reference/goal-revisions.md`. The implementer may be resumed for fix cycle 1 only (cycles 2–3
+Exception for re-checks: the evaluator is resumed with a delta prompt listing the applied fixes (Phase 4/5 deltas list the applied fixes plus every earlier required-fixes list); Phase 3 deltas quote newly written passages and Phase 3 attempt 3 is a fresh spawn per `reference/goal-revisions.md`. Delta prompts still carry `## Budget` and `## Context contract`. The implementer may be resumed for fix cycle 1 only (cycles 2–3
 are fresh spawns) except a line-patch-only NEEDS FIXES verdict (every required fix
 tagged `[line-patch]`) resumes the same executor (`implementer`/`test-writer`) in
 apply-verbatim mode on any cycle without model rotation, still counting toward the
@@ -163,6 +163,7 @@ At the same moment the orchestrator saves `git rev-parse HEAD` to
 | `task-criteria` | Reference | Criteria for task evaluation |
 | `qa-criteria` | Reference | Criteria for user-facing QA evaluation |
 | `test-ladder` | Supporting | New tests → impacted tests mid-cycle; full suites (rung 3) only at cycle end |
+| `dispatch-budget` | Reference | Read before every spawn: tier/scaffold, `## Budget`, `## Context contract` |
 | `align-docs` | Coordinator | Phase 6: evaluator-gated sync of all docs to shipped code (docs-only) |
 | `ship-pr` | Delivery | Phase 7: draft + create the PR/MR on the project's forge, or hand over (approval-gated) |
 | `tauri-v2` | Supporting | Tauri 2 config, `#[tauri::command]`, IPC, capabilities/permissions, build troubleshooting (`nodnarbnitram/claude-code-extensions`) |
@@ -175,6 +176,11 @@ At the same moment the orchestrator saves `git rev-parse HEAD` to
 | `rust-testing` | Supporting | Rust unit/integration/property tests, TDD (`affaan-m/ecc`) |
 | `frontend-design` | Supporting | Distinctive, intentional UI design for screens and components (`anthropics/skills`) |
 | `webapp-testing` | Supporting | Playwright-driven testing and screenshots of local web apps (`anthropics/skills`) |
+| `playwright-cli` | Supporting | Drive and test the UI through the Playwright CLI (`microsoft/playwright-cli`) |
+| `playwright-best-practices` | Supporting | Reliable, non-flaky Playwright specs, a11y (axe-core), fixtures, CI (`currents-dev/playwright-best-practices-skill`) |
+| `vitest` | Supporting | Vitest unit tests, mocking, coverage, filtering (`antfu/skills`) |
+| `vite` | Supporting | Vite config and plugins for the desktop frontend (`antfu/skills`) |
+| `github-actions-templates` | Supporting | GitHub Actions workflow patterns for ci.yml / release.yml (`wshobson/agents`) |
 | `skill-creator` | Supporting | Authoring and evaluating project skills such as `hebrew-rtl-chords` (`anthropics/skills`) |
 | `packaging-tauri-for-linux` | Supporting | Tauri .deb / AppImage packaging for Ubuntu (`dchuk/claude-code-tauri-skills`) |
 | `hebrew-rtl-best-practices` | Supporting | Hebrew RTL web layout: logical CSS, :dir(), icon mirroring, typography (`skills-il/localization`) |
@@ -183,7 +189,7 @@ At the same moment the orchestrator saves `git rev-parse HEAD` to
 | `web-design-guidelines` | Supporting | Web interface guideline review, accessibility (already installed) |
 | `hebrew-rtl-chords` | Criteria | Project rules B1–B10, fixture set, evaluator checklist for chord rendering/import/search normalization (project-authored) |
 
-> Every kit skill (`goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `align-docs`,
+> Every kit skill (`goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `dispatch-budget`, `align-docs`,
 > `ship-pr`, `auto-loop`, and `feature`, `research` and `memory-capture` too) sets
 > `disable-model-invocation: true` — they load via `/name` or a cited path, never by
 > auto-discovery. The kit is **opt-in**: ordinary work in this repo follows the project's own
@@ -645,6 +651,8 @@ Every subagent invocation requires a complete context package:
 │  SECTION 4: CONSTRAINTS                                           │
 │  "## Write fence" (the task's `writes` block copied verbatim)     │
 │  "## Model" (requested ID · tier · rotation)                      │
+│  "## Budget" (tokens · context_cap · usd · wall_clock)            │
+│  "## Context contract" (cap · refs · return ≤ 2 KB)               │
 │  "## Rules" or "## Critical Requirements"                         │
 │  - Must do X (e.g. reuse shared core modules)                     │
 │  - Must NOT do Y (e.g. re-implement auth, hit live services)      │
@@ -654,6 +662,17 @@ Every subagent invocation requires a complete context package:
 │  "[Exact structure expected in response]"                         │
 └───────────────────────────────────────────────────────────────────┘
 ```
+
+`## Budget` and `## Context contract` are required in every package. `## Budget` carries `tokens`,
+`context_cap` (bytes), `usd`, `wall_clock` and `remaining_story_budget` (`unknown` / `n/a` if unknown).
+Tiers: frontier (`full`) 40000 tokens / 6000 bytes; light (`full`)
+20000 / 15000; fast (`full`) 4000 / 2000; the Claude Code and Cursor model map repeats
+them in `## Dispatch budgets`. `## Context contract`: body ≤ `context_cap`; `path:line-range`
+references with ≤ 40 quoted lines; no pasted logs or whole files; only matching rule files; return
+≤ 2 KB plus paths to full outputs under `_memory/work/goals/<goal>/evidence/`. Frontier roles get a
+full step list by default (thin `## Rules` is the opt-in), as do light and fast roles. Long jobs: name the expected duration;
+detach anything past the tool maximum. Outside Codex, read `.claude/skills/dispatch-budget/SKILL.md`
+before each spawn. Checks warn and never block.
 
 ### Orchestration log (spawn ledger)
 
@@ -681,6 +700,13 @@ Four subcommands (`--help` lists every flag):
   appends `### <ts> — SPAWN A (P) [#NN]` plus bullet lines for agent · model requested,
   why, writes claim, expected output, and `context: <path> · context_chars: <N>` (N =
   measured file bytes).
+  The optional `--budget-tokens N` and
+  `--context-cap B` flags add one `- budget: budget_tokens: N ·
+  context_cap: B · over_cap: <yes|no|n/a> · contract: <present|missing-budget|missing-contract|missing-both>`
+  line after the context line. Stderr warns
+  `CONTRACT-MISSING` on every spawn whose context file
+  lacks a section (flags or not) and `CONTEXT-OVER-CAP` when the file exceeds B; exit stays 0, never a
+  block. Entries without the flags are unchanged.
 - **After return** — `outcome --goal G --spawn NN --report _memory/work/goals/G/spawns/NN-report.md --verdict "V" --model-reported "M" [--note …] [--work-chars C]`
   appends `- OUTCOME [#NN]: V · model reported: M · model_check: <match|MISMATCH|unverified> · report: <path> · report_chars: <R> · io_est_tokens: <T> · work_read_chars: <C|n/a> · work_est_tokens: <W|n/a> · running io: <X> · running work: <Y>`
   where `model_check` compares provider **families** (not exact IDs) for the SPAWN
@@ -693,6 +719,8 @@ Four subcommands (`--help` lists every flag):
   that agent once with the model restated; a second `MISMATCH` on the same verdict →
   escalate (do not accept the verdict). Worker spawns (`implementer`, `test-writer`,
   `evidence-collector`, `terminal`): log and continue. `unverified`: logged only.
+  When the spawn has a numeric budget, the outcome ends with `· over_budget: <yes|no|n/a>`
+  (`work_est_tokens` against N; a warning, never a block).
   `io_est_tokens` T = (`context_chars` + `report_chars`) / 4 — orchestrator I/O proxy
   (chars/4), not the subagent's spend — and `work_est_tokens` W comes from the Footprint
   `files_read` line (W = C/4; `n/a` if missing/malformed — flag to the evaluator;
@@ -1015,6 +1043,7 @@ installs have no kit skills tree (no protocol copy on disk).
 │   ├── task-criteria/SKILL.md         # Task evaluation criteria
 │   ├── qa-criteria/SKILL.md           # User-facing QA evaluation criteria
 │   ├── test-ladder/SKILL.md    # Rungs 1–2 mid-cycle, rung 3 at cycle end
+│   ├── dispatch-budget/SKILL.md # Tier scaffold, ## Budget and ## Context contract per spawn
 │   ├── align-docs/SKILL.md            # Phase 6: evaluator-gated doc sync
 │   ├── ship-pr/SKILL.md       # Phase 7: approval-gated PR creation
 │   └── auto-loop/SKILL.md             # One autonomous iteration (if loop enabled)
@@ -1032,6 +1061,7 @@ _memory/loop/attempts/                # Attempt dossiers per story (runtime, git
 _kit/{log-spawn.sh,log-spawn.cmd}  # Single-copy tools: orchestration-log writer + Windows launcher
 _kit/{memory.sh,memory.cmd}  # Single-copy tools: memory store (add / index / search / show / redact / check / rm / capture / backfill / prune)
 _kit/{trace-lint.sh,trace-lint.cmd}  # Single-copy tools: consumer-trace lint + Windows launcher
+_kit/{budget-stats.sh,budget-stats.cmd}  # Single-copy tools: dispatch-budget statistics + Windows launcher
 _kit/{kit-guard.sh,kit-guard.cmd}  # Single-copy tools: kit-file guard (check / hook) + Windows launcher
 _memory/records/ · _memory/quarantine/  # Tracked memory records (immutable, one per file) — see _memory/README.md
 _memory/research/               # Tracked research briefs (<topic>.md) + README.md status index (orchestrator-owned)

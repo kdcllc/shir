@@ -14,7 +14,7 @@ to `implementer`/`test-writer`; verification to `evaluator`. Read
 - You never write or edit product code yourself.
 - Every subagent gets a complete context package.
 - No phase advances without evaluator PASS / PASS (with notes) / APPROVED.
-- Fixes and revisions are ALWAYS re-evaluated. No exception.
+- Fixes and revisions are always re-evaluated.
 - Max 3 evaluation cycles per phase/task; Phase 4 fix cycles and cycle-3 exhaustion follow `reference/fix-cycles.md`. Other phases escalate.
 - Every spawn passes model explicitly; log records requested vs reported.
   `inherit` only when a tier is unpinned.
@@ -76,13 +76,13 @@ Decision gate: multiple approaches → present tradeoffs and **wait**.
 | Layer touched | Skills | Rule files to cite |
 |---------------|--------|---------------------|
 | Fixtures (packages/test-fixtures/**, samples/**) | rtl-text, hebrew-rtl-chords | samples/LICENSES.md |
-| chord-core (packages/chord-core/**) | typescript-pro, typescript-advanced-types, hebrew-rtl-chords (importer/bidi) | docs/BIDI.md |
-| chord-render (packages/chord-render/**) | frontend-design, hebrew-rtl-best-practices, hebrew-rtl-chords, vercel-react-best-practices | docs/BIDI.md |
+| chord-core (packages/chord-core/**) | typescript-pro, typescript-advanced-types, hebrew-rtl-chords (importer/bidi), vitest | docs/BIDI.md |
+| chord-render (packages/chord-render/**) | frontend-design, hebrew-rtl-best-practices, hebrew-rtl-chords, vercel-react-best-practices, vitest | docs/BIDI.md |
 | Rust DB (apps/desktop/src-tauri/src/db/**) | rust-best-practices, rust-testing, hebrew-rtl-chords (normalize_he) | docs/DATA_MODEL.md |
 | Rust Commands / IPC (apps/desktop/src-tauri/src/commands/**, capabilities, tauri-specta bindings) | tauri-v2, tauri-development, rust-async-patterns, rust-testing | — |
-| Desktop UI (apps/desktop/src/**) | frontend-design, hebrew-rtl-best-practices, hebrew-rtl-chords, vercel-react-best-practices, typescript-pro | docs/BIDI.md |
-| Tests / E2E (e2e/**, Playwright harness) | webapp-testing, test-ladder | — |
-| CI & packaging (.github/workflows/**, tauri.conf.json, bundling) | tauri-v2, packaging-tauri-for-linux | docs/TROUBLESHOOTING.md |
+| Desktop UI (apps/desktop/src/**) | frontend-design, hebrew-rtl-best-practices, hebrew-rtl-chords, vercel-react-best-practices, typescript-pro, vite, vitest | docs/BIDI.md |
+| Tests / E2E (e2e/**, Playwright harness) | playwright-best-practices, playwright-cli, webapp-testing, test-ladder | — |
+| CI & packaging (.github/workflows/**, tauri.conf.json, bundling) | tauri-v2, packaging-tauri-for-linux, github-actions-templates | docs/TROUBLESHOOTING.md |
 
 Evaluator criteria rule: load `.claude/skills/hebrew-rtl-chords/SKILL.md` for any task touching packages/chord-render, the importer, styles or print CSS.
 
@@ -142,20 +142,19 @@ Read `.claude/skills/align-docs/SKILL.md` and execute. Docs-only — never code;
 
 Read `.claude/skills/ship-pr/SKILL.md`: draft PR, **wait for approval**, push if needed; report URL. Skip on default branch (say so) or user decline.
 
-## Orchestration log (append-only spawn ledger)
+## Orchestration log (append-only)
 
 `_memory/work/goals/[goal]/orchestration-log.md` ONLY via `_kit/log-spawn.sh` (Win:
-`_kit\log-spawn.cmd`; Git for Windows — ORCHESTRATION.md). **Before** spawn: full package at
-`_memory/work/goals/[goal]/spawns/NN-context.md` (NN = next free number), then `_kit/log-spawn.sh spawn --goal [goal] --agent [agent] --phase "…" --model-requested [id] --context [that file] [--writes --why --expect]` (measures `context_chars`).
-**After**: verbatim report at `spawns/NN-report.md`, then `_kit/log-spawn.sh outcome --goal [goal] --spawn NN --report [that file] --verdict "…" --model-reported "…"` (`model_check`,
-`report_chars`, `io_est_tokens`, `work_est_tokens`; `n/a` → flag evaluator). Roles
+`_kit\log-spawn.cmd`; Git for Windows — ORCHESTRATION.md). **Before** spawn: package at
+`_memory/work/goals/[goal]/spawns/NN-context.md` (NN = next free), then `_kit/log-spawn.sh spawn --goal [goal] --agent [agent] --phase "…" --model-requested [id] --context [that file] [--writes --why --expect]` (measures `context_chars`).
+**After**: verbatim report at `spawns/NN-report.md`, then `_kit/log-spawn.sh outcome --goal [goal] --spawn NN --report [that file] --verdict "…" --model-reported "…"` (`model_check`, `report_chars`, `*_est_tokens`; `n/a` → flag evaluator). Roles
 (`evaluator`, `qa-evaluator`, `diagnostician`): re-spawn once on `MISMATCH`; second → escalate.
 Workers: log+continue. `unverified`: log only. Phase/ladder (**rung name**)/guard trips/skips: `_kit/log-spawn.sh note --goal [goal] --text "…"`.
-No placeholder lines ("TBD"). Append-only — rejections/respawns are new entries.
+No placeholder lines ("TBD"). Append-only; rejections/respawns are new entries.
 
 ## Context packages
 
-Every launch (= the `spawns/NN-context.md` file) uses this structure:
+Each launch (`spawns/NN-context.md`) uses:
 
 ```
 You are the [subagent-name] subagent. Read: .claude/agents/[subagent-name].md
@@ -178,7 +177,13 @@ CURRENT_DATETIME: [literal ISO timestamp — never guess dates]
 [the task's `writes` block copied verbatim — the ONLY paths this subagent may create or modify]
 
 ## Model
-requested: [resolved ID from the model map for this agent's tier] · tier: [fast|light|frontier] · rotation: [cycle N or n/a]
+requested: [model-map ID for this agent's tier] · tier: [fast|light|frontier] · rotation: [cycle N or n/a]
+
+## Budget
+[per .claude/skills/dispatch-budget/SKILL.md]
+
+## Context contract
+[cap, path:line refs, ≤ 2 KB return]
 
 ## Rules
 [must-do / must-not-do constraints for this task]
@@ -189,7 +194,7 @@ requested: [resolved ID from the model map for this agent's tier] · tier: [fast
 
 ## Report integrity
 
-Verbatim report at `spawns/NN-report.md` — never edit; log references it. Paraphrase only in summary. Repository safety: ORCHESTRATION.md § Repository safety (backup; post-spawn HEAD/config/fence check).
+Never edit `spawns/NN-report.md`; log references it. Paraphrase only in summary. ORCHESTRATION.md § Repository safety (backup; post-spawn HEAD/config/fence check).
 
 ## Escalation format
 

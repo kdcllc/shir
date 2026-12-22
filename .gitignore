@@ -1,8 +1,6 @@
 node_modules/
 dist/
 src-tauri/target/
-_kit/
-_memory/.index/
 _memory/raw/
 _memory/work/
 _memory/loop/breaker-state.json
@@ -16,3 +14,4 @@ playwright-report/
 blob-report/
 .local/
 e2e/logs/
+_memory/.index/
