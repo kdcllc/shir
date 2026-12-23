@@ -925,196 +925,209 @@ Coordinates have two meanings:
 
 ## Test ids
 
-| Test id                         | Element                    | Meaning                                                               |
-| ------------------------------- | -------------------------- | --------------------------------------------------------------------- |
-| `song-list`                     | `<nav>`                    | The song list                                                         |
-| `song-item`                     | song `<button>`            | One per song; `aria-current="true"` on the selected one               |
-| `song-header`                   | header container           | Song pane header                                                      |
-| `song-title`                    | `<h2>`                     | Song title                                                            |
-| `song-artist`                   | artist element             | Song artist, present only when the song has one                       |
-| `sounding-key`                  | `<span>`                   | Sounding key (`<bdi dir="ltr">`) or the `No key` text                 |
-| `shape-key`                     | `<bdi>`                    | Shape key in the controls, present only when defined                  |
-| `capo-value`                    | header capo display        | Current capo (view state), shown only when > 0                        |
-| `transpose-down`                | `<button>`                 | Transpose down by one semitone                                        |
-| `transpose-up`                  | `<button>`                 | Transpose up by one semitone                                          |
-| `transpose-value`               | value element              | Current signed transpose (`0`, `+2`, `-3`)                            |
-| `capo-select`                   | `<select>`                 | Capo choice                                                           |
-| `reset-view`                    | `<button>`                 | Resets transpose to 0 and capo to the song's capo                     |
-| `diagnostics`                   | diagnostics panel          | The diagnostics panel, absent when there are no diagnostics           |
-| `diagnostic-item`               | list item                  | One per diagnostic                                                    |
-| `song-pane`                     | `<main>`                   | The song pane                                                         |
-| `locale-toggle`                 | `<div role="group">`       | The interface-language toggle in the sidebar heading row              |
-| `locale-he`                     | `<button>`                 | Switch to Hebrew; `aria-pressed="true"` when Hebrew is current        |
-| `locale-en`                     | `<button>`                 | Switch to English; `aria-pressed="true"` when English is current      |
-| `search-input`                  | `<input type="search">`    | The sidebar search box (disabled in bundled mode)                     |
-| `search-empty`                  | `<p>`                      | Shown when a search has zero hits                                     |
-| `search-unavailable`            | `<p>`                      | Notice shown in bundled mode: search is unavailable                   |
-| `song-snippet`                  | `<span>`                   | Lyric line of a search hit, rendered as text, only when non-null      |
-| `song-index`                    | `<ul>`                     | The `SongIndex` list of the listed (sorted, filtered) DB songs        |
-| `search-results`                | `<ul>`                     | The `SongIndex` list holding the ranked search hits                   |
-| `search-pending`                | `<p role="status">`        | Live region: `Searching…` while a query is pending, else empty        |
-| `new-song`                      | `<button>`                 | Sidebar: opens an empty editor (database mode only)                   |
-| `open-files`                    | `<button>`                 | Sidebar: picks song files and imports them (database mode only)       |
-| `import-report`                 | `<section>`                | Sidebar summary of the last file import                               |
-| `import-summary`                | `<p role="status">`        | `Imported N of M files` (saved files only)                            |
-| `import-queued`                 | `<p role="status">`        | `N files need review`, only when files are queued                     |
-| `import-converted`              | `<div>`                    | File names of converted `.txt` files that were saved at once          |
-| `import-skipped`                | `<div>`                    | File names of queued files skipped without saving                     |
-| `import-failed`                 | `<p role="alert">`         | One per failed file: file name and error message                      |
-| `app-notice`                    | `<p role="alert">`         | Sidebar error: file dialog, edit load, list refresh or delete failure |
-| `edit-song`                     | `<button>`                 | Next to the song header: opens the selected song in the editor        |
-| `editor`                        | `<section>`                | The editor pane (replaces the song view while editing)                |
-| `reviewing-file`                | `<p>`                      | Name of the queued file under review, only for queued files           |
-| `editor-save`                   | `<button>`                 | Saves the text; disabled while saving                                 |
-| `editor-cancel`                 | `<button>`                 | Cancels the editor (skips a queued file)                              |
-| `editor-paste`                  | `<button>`                 | Reads the clipboard and converts it through the importer              |
-| `editor-convert`                | `<button>`                 | Converts the current text through the importer                        |
-| `editor-flip`                   | `<button>`                 | Flip alignment, only after an import with RTL chords                  |
-| `editor-status`                 | `<p role="status">`        | Live region: `Already ChordPro` message, else empty                   |
-| `editor-paste-error`            | `<p role="alert">`         | Shown when the clipboard cannot be read                               |
-| `editor-save-error`             | `<p role="alert">`         | Shown when saving failed, with the error message                      |
-| `import-warnings`               | `<section>`                | The list of import warnings                                           |
-| `import-warning`                | list item                  | One per import warning, with its line number                          |
-| `editor-input`                  | `<textarea dir="auto">`    | The ChordPro text area                                                |
-| `editor-preview`                | `<div role="region">`      | Live preview rendered by `SongView` after a 300 ms debounce           |
-| `confirm-discard`               | `<div role="alertdialog">` | Unsaved-changes confirmation dialog                                   |
-| `confirm-keep`                  | `<button>`                 | Keep editing                                                          |
-| `confirm-discard-yes`           | `<button>`                 | Discard the changes and continue                                      |
-| `delete-song`                   | `<button>`                 | Next to the song header: deletes the selected song after confirmation |
-| `song-delete`                   | `<button>`                 | Per song row: deletes that song after confirmation                    |
-| `song-check`                    | `<input type="checkbox">`  | Per song row in select mode: selects the song                         |
-| `selection-bar`                 | `<div>`                    | Sidebar bar holding the select-mode controls                          |
-| `select-songs`                  | `<button>`                 | Enters select mode                                                    |
-| `library-sort`                  | `<select>`                 | Sidebar: sort order (title, artist, recently updated)                 |
-| `library-filter-all`            | `<button role="radio">`    | Language filter: all songs                                            |
-| `library-filter-he`             | `<button role="radio">`    | Language filter: Hebrew songs                                         |
-| `library-filter-en`             | `<button role="radio">`    | Language filter: English songs                                        |
-| `library-filter-mixed`          | `<button role="radio">`    | Language filter: mixed-language songs                                 |
-| `filter-empty`                  | `<p>`                      | Shown when the language filter hides every listed song or hit         |
-| `song-row-key`                  | `<span dir="ltr">`         | Per song row: the song's key, only when non-empty                     |
-| `song-language`                 | `<span>`                   | Per song row: language badge (`HE`, `EN`, `HE+EN`)                    |
-| `select-all`                    | `<button>`                 | Select mode: selects every listed song                                |
-| `selection-count`               | `<p role="status">`        | Select mode: `N selected`                                             |
-| `delete-selected`               | `<button>`                 | Select mode: deletes the selected songs after confirmation            |
-| `select-done`                   | `<button>`                 | Leaves select mode and clears the selection                           |
-| `confirm-delete`                | `<div role="alertdialog">` | Delete confirmation dialog                                            |
-| `confirm-delete-cancel`         | `<button>`                 | Keeps the songs                                                       |
-| `confirm-delete-yes`            | `<button>`                 | Deletes the songs                                                     |
-| `delete-status`                 | `<p role="status">`        | Live region: `Deleted N songs` after a delete, else empty             |
-| `editor-tab-visual`             | `<button role="tab">`      | Shows the visual editor                                               |
-| `editor-tab-source`             | `<button role="tab">`      | Shows the ChordPro source editor                                      |
-| `editor-visual`                 | `<div role="tabpanel">`    | The visual editor panel                                               |
-| `editor-source`                 | `<div role="tabpanel">`    | The source editor panel (text area and preview)                       |
-| `editor-undo`                   | `<button>`                 | Undoes the last edit                                                  |
-| `editor-redo`                   | `<button>`                 | Redoes the last undone edit                                           |
-| `editor-transpose-down`         | `<button>`                 | Transposes the stored chords down one semitone                        |
-| `editor-transpose-up`           | `<button>`                 | Transposes the stored chords up one semitone                          |
-| `meta-form`                     | `<form>`                   | Song details form                                                     |
-| `meta-title`                    | `<input>`                  | Song title                                                            |
-| `meta-artist`                   | `<input>`                  | Song artist                                                           |
-| `meta-key`                      | `<input>`                  | Song key                                                              |
-| `meta-capo`                     | `<select>`                 | Song capo                                                             |
-| `meta-tempo`                    | `<input>`                  | Song tempo                                                            |
-| `visual-hint`                   | `<p>`                      | Hint shown while no lyric, empty, chords or comment line exists       |
-| `visual-line`                   | row container              | One per song line except `meta` lines, plus the extra last row        |
-| `line-input`                    | `<input dir="auto">`       | Lyric text of the line being edited                                   |
-| `line-edit-text`                | `<button>`                 | Starts editing the line's lyrics                                      |
-| `line-add-below`                | `<button>`                 | Inserts an empty line below                                           |
-| `line-remove`                   | `<button>`                 | Removes the line                                                      |
-| `row-add-chord`                 | `<button>`                 | Chord picker at position 0 of an empty row or the extra last row      |
-| `chords-input`                  | `<input dir="ltr">`        | Chords of a chord-only line, space separated                          |
-| `comment-input`                 | `<input dir="auto">`       | Text of a comment line                                                |
-| `visual-verbatim`               | `<pre>`                    | A line the visual editor shows read-only                              |
-| `section-kind`                  | `<select>`                 | Section type                                                          |
-| `section-label`                 | `<input dir="auto">`       | Section label                                                         |
-| `section-up`                    | `<button>`                 | Moves the section before the previous section                         |
-| `section-down`                  | `<button>`                 | Moves the section after the next section                              |
-| `section-remove`                | `<button>`                 | Removes the section and its lines                                     |
-| `add-section-kind`              | `<select>`                 | Type of the section to add                                            |
-| `add-section`                   | `<button>`                 | Adds a section                                                        |
-| `chord-picker`                  | `<div role="dialog">`      | Chord picker popover                                                  |
-| `chord-input`                   | `<input role="combobox">`  | Chord name                                                            |
-| `chord-option`                  | `<li role="option">`       | One suggested chord                                                   |
-| `chord-apply`                   | `<button>`                 | Applies the typed chord                                               |
-| `chord-remove`                  | `<button>`                 | Removes the chord                                                     |
-| `chord-move-left`               | `<button>`                 | Moves the chord one position to the visual left                       |
-| `chord-move-right`              | `<button>`                 | Moves the chord one position to the visual right                      |
-| `chord-warning`                 | `<p role="status">`        | `Unrecognized chord` notice                                           |
-| `chord-close`                   | `<button>`                 | Closes the picker                                                     |
-| `add-to-setlist`                | `<div role="dialog">`      | Add to setlist dialog                                                 |
-| `add-to-setlist-cancel`         | `<button>`                 | Closes the dialog                                                     |
-| `add-to-setlist-confirm`        | `<button type="submit">`   | Adds to the chosen or new setlist; disabled until the choice is valid |
-| `add-to-setlist-name`           | `<input>`                  | Name of the new setlist; typing selects the New setlist option        |
-| `add-to-setlist-new-option`     | `<input type="radio">`     | The New setlist choice                                                |
-| `add-to-setlist-option`         | `<input type="radio">`     | One per existing setlist                                              |
-| `add-selected-to-setlist`       | `<button>`                 | Select mode: adds the selected songs to a setlist; disabled with none |
-| `app-status`                    | `<p role="status">`        | Status after adding to a setlist or saving a Word file (its name)     |
-| `setlist-pdf-hint`              | `<p>`                      | The `pdfHint` text above the open setlist's export buttons            |
-| `song-add-to-setlist`           | `<button>`                 | Open song header: adds the song to a setlist (database mode)          |
-| `song-print`                    | `<button>`                 | Open song header: prints the song at its current transpose and capo   |
-| `song-export-pdf`               | `<button>`                 | Open song header: PDF through the print dialog (current view)         |
-| `song-export-word`              | `<button>`                 | Open song header: Word document (current transpose and capo)          |
-| `song-pdf-hint`                 | `<span>`                   | The `pdfHint` text next to the open song's Export PDF button          |
-| `confirm-delete-setlist`        | `<div role="alertdialog">` | Setlist delete confirmation dialog                                    |
-| `confirm-delete-setlist-cancel` | `<button>`                 | Keeps the setlist                                                     |
-| `confirm-delete-setlist-yes`    | `<button>`                 | Deletes the setlist                                                   |
-| `setlist-announce`              | `<p aria-live="polite">`   | Announces the last move of an entry                                   |
-| `setlist-create`                | `<button type="submit">`   | Creates a setlist from the name input                                 |
-| `setlist-delete`                | `<button>`                 | Opens the setlist delete confirmation                                 |
-| `setlist-duplicate`             | `<button>`                 | Duplicates the setlist                                                |
-| `setlist-editor`                | `<section>`                | The setlist editor in the main pane                                   |
-| `setlist-entries`               | `<ol>`                     | The ordered entries of the setlist                                    |
-| `setlist-entries-empty`         | `<p>`                      | Empty state of a setlist without entries                              |
-| `setlist-entry`                 | `<li>`                     | One per entry; `data-drop` marks the drop target while dragging       |
-| `setlist-entry-capo`            | `<select>`                 | Capo of the entry; the empty value is the song default                |
-| `setlist-entry-down`            | `<button>`                 | Moves the entry one place down                                        |
-| `setlist-entry-handle`          | `<button>`                 | Pointer-drag handle of the entry                                      |
-| `setlist-entry-key`             | `<bdi dir="ltr">`          | Sounding key of the entry, only when the song has a key               |
-| `setlist-entry-position`        | `<span>`                   | 1-based position of the entry                                         |
-| `setlist-entry-remove`          | `<button>`                 | Removes the entry from the setlist                                    |
-| `setlist-entry-title`           | `<button>`                 | Opens the entry's song                                                |
-| `setlist-entry-transpose-down`  | `<button>`                 | Transposes the entry down by one semitone                             |
-| `setlist-entry-transpose-up`    | `<button>`                 | Transposes the entry up by one semitone                               |
-| `setlist-entry-transpose-value` | `<bdi>`                    | Signed transpose of the entry                                         |
-| `setlist-entry-up`              | `<button>`                 | Moves the entry one place up                                          |
-| `setlist-export-pdf`            | `<button>`                 | Exports the setlist as PDF                                            |
-| `setlist-export-word`           | `<button>`                 | Exports the setlist as a Word document                                |
-| `setlist-name-input`            | `<input>`                  | Name of the setlist to create                                         |
-| `setlist-print`                 | `<button>`                 | Prints the setlist                                                    |
-| `setlist-rename`                | `<button>`                 | Starts renaming the setlist                                           |
-| `setlist-rename-input`          | `<input>`                  | Inline rename field (Enter commits, Escape cancels)                   |
-| `setlist-row`                   | `<li>`                     | One per setlist in the sidebar                                        |
-| `setlist-select`                | `<button>`                 | Selects the setlist; `aria-current="true"` on the selected one        |
-| `setlists-empty`                | `<p>`                      | Empty state of the setlists panel                                     |
-| `setlists-panel`                | `<div>`                    | The sidebar setlists panel                                            |
-| `sidebar-panel-setlists`        | `<div role="tabpanel">`    | The Setlists sidebar content; labelled by the Setlists tab            |
-| `sidebar-panel-songs`           | `<div role="tabpanel">`    | The Songs sidebar content; labelled by the Songs tab                  |
-| `sidebar-tabs`                  | `<div role="tablist">`     | The Songs / Setlists switch                                           |
-| `tab-setlists`                  | `<button role="tab">`      | The Setlists tab; when selected, `aria-controls` is its panel id      |
-| `tab-songs`                     | `<button role="tab">`      | The Songs tab; when selected, `aria-controls` is its panel id         |
-| `ai-import`                     | `<button>`                 | Opens the Import with AI dialog                                       |
-| `ai-import-dialog`              | `<div role="dialog">`      | The Import with AI dialog                                             |
-| `ai-source-document`            | `<input type="radio">`     | Source: extract the text from a document                              |
-| `ai-source-attach`              | `<input type="radio">`     | Source: attach the file to the AI chat yourself                       |
-| `ai-pick-document`              | `<button>`                 | Picks a document and extracts its text                                |
-| `ai-picked`                     | `<p>`                      | File name and character count of the picked document                  |
-| `ai-pick-error`                 | `<p role="alert">`         | Why the document could not be read                                    |
-| `ai-pick-warnings`              | `<ul>`                     | Extraction warnings of the picked document                            |
-| `ai-prompt`                     | `<textarea readonly>`      | The prompt to copy                                                    |
-| `ai-prompt-hint`                | `<p>`                      | Shown instead of the prompt until a document is picked                |
-| `ai-copy`                       | `<button>`                 | Copies the prompt to the clipboard                                    |
-| `ai-copied`                     | `<span role="status">`     | The prompt was copied                                                 |
-| `ai-copy-failed`                | `<span role="status">`     | Copying failed; the prompt is selected for Ctrl+C                     |
-| `ai-reply`                      | `<textarea>`               | Where the AI reply is pasted                                          |
-| `ai-parse`                      | `<button>`                 | Splits the reply into songs                                           |
-| `ai-parse-error`                | `<p role="alert">`         | The reply holds no songs                                              |
-| `ai-truncated`                  | `<p role="status">`        | The reply held more songs than can be listed                          |
-| `ai-songs`                      | `<ul>`                     | The songs found in the reply                                          |
-| `ai-song`                       | `<li>`                     | One per song found                                                    |
-| `ai-review`                     | `<button>`                 | Reviews the songs found, one by one, in the editor                    |
-| `ai-cancel`                     | `<button>`                 | Closes the dialog                                                     |
-| `editor-convert-ai`             | `<button>`                 | Opens Import with AI with the document under review                   |
-| `editor-notes`                  | `<ul>`                     | Notes on the document under review                                    |
+| Test id                         | Element                    | Meaning                                                                        |
+| ------------------------------- | -------------------------- | ------------------------------------------------------------------------------ |
+| `song-list`                     | `<nav>`                    | The song list                                                                  |
+| `song-item`                     | song `<button>`            | One per song; `aria-current="true"` on the selected one                        |
+| `song-header`                   | header container           | Song pane header                                                               |
+| `song-title`                    | `<h2>`                     | Song title                                                                     |
+| `song-artist`                   | artist element             | Song artist, present only when the song has one                                |
+| `sounding-key`                  | `<span>`                   | Sounding key (`<bdi dir="ltr">`) or the `No key` text                          |
+| `shape-key`                     | `<bdi>`                    | Shape key in the controls, present only when defined                           |
+| `capo-value`                    | header capo display        | Current capo (view state), shown only when > 0                                 |
+| `transpose-down`                | `<button>`                 | Transpose down by one semitone                                                 |
+| `transpose-up`                  | `<button>`                 | Transpose up by one semitone                                                   |
+| `transpose-value`               | value element              | Current signed transpose (`0`, `+2`, `-3`)                                     |
+| `capo-select`                   | `<select>`                 | Capo choice                                                                    |
+| `reset-view`                    | `<button>`                 | Resets transpose to 0 and capo to the song's capo                              |
+| `diagnostics`                   | diagnostics panel          | The diagnostics panel, absent when there are no diagnostics                    |
+| `diagram-toggle`                | `<button>`                 | Shows or hides the chord-diagram strip (`aria-expanded`)                       |
+| `song-diagrams`                 | strip container            | The shown chord-diagram strip; absent when hidden or the song has no chords    |
+| `diagnostic-item`               | list item                  | One per diagnostic                                                             |
+| `song-pane`                     | `<main>`                   | The song pane                                                                  |
+| `locale-toggle`                 | `<div role="group">`       | The interface-language toggle in the sidebar heading row                       |
+| `locale-he`                     | `<button>`                 | Switch to Hebrew; `aria-pressed="true"` when Hebrew is current                 |
+| `locale-en`                     | `<button>`                 | Switch to English; `aria-pressed="true"` when English is current               |
+| `search-input`                  | `<input type="search">`    | The sidebar search box (disabled in bundled mode)                              |
+| `search-empty`                  | `<p>`                      | Shown when a search has zero hits                                              |
+| `search-unavailable`            | `<p>`                      | Notice shown in bundled mode: search is unavailable                            |
+| `song-snippet`                  | `<span>`                   | Lyric line of a search hit, rendered as text, only when non-null               |
+| `song-index`                    | `<ul>`                     | The `SongIndex` list of the listed (sorted, filtered) DB songs                 |
+| `search-results`                | `<ul>`                     | The `SongIndex` list holding the ranked search hits                            |
+| `search-pending`                | `<p role="status">`        | Live region: `Searching…` while a query is pending, else empty                 |
+| `new-song`                      | `<button>`                 | Sidebar: opens an empty editor (database mode only)                            |
+| `open-files`                    | `<button>`                 | Sidebar: picks song files and imports them (database mode only)                |
+| `import-report`                 | `<section>`                | Sidebar summary of the last file import                                        |
+| `import-summary`                | `<p role="status">`        | `Imported N of M files` (saved files only)                                     |
+| `import-queued`                 | `<p role="status">`        | `N files need review`, only when files are queued                              |
+| `import-converted`              | `<div>`                    | File names of converted `.txt` files that were saved at once                   |
+| `import-skipped`                | `<div>`                    | File names of queued files skipped without saving                              |
+| `import-failed`                 | `<p role="alert">`         | One per failed file: file name and error message                               |
+| `app-notice`                    | `<p role="alert">`         | Sidebar error: file dialog, edit load, list refresh or delete failure          |
+| `edit-song`                     | `<button>`                 | Next to the song header: opens the selected song in the editor                 |
+| `editor`                        | `<section>`                | The editor pane (replaces the song view while editing)                         |
+| `reviewing-file`                | `<p>`                      | Name of the queued file under review, only for queued files                    |
+| `editor-save`                   | `<button>`                 | Saves the text; disabled while saving                                          |
+| `editor-cancel`                 | `<button>`                 | Cancels the editor (skips a queued file)                                       |
+| `editor-paste`                  | `<button>`                 | Reads the clipboard and converts it through the importer                       |
+| `editor-convert`                | `<button>`                 | Converts the current text through the importer                                 |
+| `editor-flip`                   | `<button>`                 | Flip alignment, only after an import with RTL chords                           |
+| `editor-status`                 | `<p role="status">`        | Live region: `Already ChordPro` message, else empty                            |
+| `editor-paste-error`            | `<p role="alert">`         | Shown when the clipboard cannot be read                                        |
+| `editor-save-error`             | `<p role="alert">`         | Shown when saving failed, with the error message                               |
+| `import-warnings`               | `<section>`                | The list of import warnings                                                    |
+| `import-warning`                | list item                  | One per import warning, with its line number                                   |
+| `editor-input`                  | `<textarea dir="auto">`    | The ChordPro text area                                                         |
+| `editor-preview`                | `<div role="region">`      | Live preview rendered by `SongView` after a 300 ms debounce                    |
+| `confirm-discard`               | `<div role="alertdialog">` | Unsaved-changes confirmation dialog                                            |
+| `confirm-keep`                  | `<button>`                 | Keep editing                                                                   |
+| `confirm-discard-yes`           | `<button>`                 | Discard the changes and continue                                               |
+| `delete-song`                   | `<button>`                 | Next to the song header: deletes the selected song after confirmation          |
+| `song-delete`                   | `<button>`                 | Per song row: deletes that song after confirmation                             |
+| `song-check`                    | `<input type="checkbox">`  | Per song row in select mode: selects the song                                  |
+| `selection-bar`                 | `<div>`                    | Sidebar bar holding the select-mode controls                                   |
+| `select-songs`                  | `<button>`                 | Enters select mode                                                             |
+| `library-sort`                  | `<select>`                 | Sidebar: sort order (title, artist, recently updated)                          |
+| `library-filter-all`            | `<button role="radio">`    | Language filter: all songs                                                     |
+| `library-filter-he`             | `<button role="radio">`    | Language filter: Hebrew songs                                                  |
+| `library-filter-en`             | `<button role="radio">`    | Language filter: English songs                                                 |
+| `library-filter-mixed`          | `<button role="radio">`    | Language filter: mixed-language songs                                          |
+| `filter-empty`                  | `<p>`                      | Shown when the language filter hides every listed song or hit                  |
+| `song-row-key`                  | `<span dir="ltr">`         | Per song row: the song's key, only when non-empty                              |
+| `song-language`                 | `<span>`                   | Per song row: language badge (`HE`, `EN`, `HE+EN`)                             |
+| `select-all`                    | `<button>`                 | Select mode: selects every listed song                                         |
+| `selection-count`               | `<p role="status">`        | Select mode: `N selected`                                                      |
+| `delete-selected`               | `<button>`                 | Select mode: deletes the selected songs after confirmation                     |
+| `select-done`                   | `<button>`                 | Leaves select mode and clears the selection                                    |
+| `confirm-delete`                | `<div role="alertdialog">` | Delete confirmation dialog                                                     |
+| `confirm-delete-cancel`         | `<button>`                 | Keeps the songs                                                                |
+| `confirm-delete-yes`            | `<button>`                 | Deletes the songs                                                              |
+| `delete-status`                 | `<p role="status">`        | Live region: `Deleted N songs` after a delete, else empty                      |
+| `editor-tab-visual`             | `<button role="tab">`      | Shows the visual editor                                                        |
+| `editor-tab-source`             | `<button role="tab">`      | Shows the ChordPro source editor                                               |
+| `editor-visual`                 | `<div role="tabpanel">`    | The visual editor panel                                                        |
+| `editor-source`                 | `<div role="tabpanel">`    | The source editor panel (text area and preview)                                |
+| `editor-undo`                   | `<button>`                 | Undoes the last edit                                                           |
+| `editor-redo`                   | `<button>`                 | Redoes the last undone edit                                                    |
+| `editor-transpose-down`         | `<button>`                 | Transposes the stored chords down one semitone                                 |
+| `editor-transpose-up`           | `<button>`                 | Transposes the stored chords up one semitone                                   |
+| `meta-form`                     | `<form>`                   | Song details form                                                              |
+| `meta-title`                    | `<input>`                  | Song title                                                                     |
+| `meta-artist`                   | `<input>`                  | Song artist                                                                    |
+| `meta-key`                      | `<input>`                  | Song key                                                                       |
+| `meta-capo`                     | `<select>`                 | Song capo                                                                      |
+| `meta-tempo`                    | `<input>`                  | Song tempo                                                                     |
+| `visual-hint`                   | `<p>`                      | Hint shown while no lyric, empty, chords or comment line exists                |
+| `visual-line`                   | row container              | One per song line except `meta` lines, plus the extra last row                 |
+| `line-input`                    | `<input dir="auto">`       | Lyric text of the line being edited                                            |
+| `line-edit-text`                | `<button>`                 | Starts editing the line's lyrics                                               |
+| `line-add-below`                | `<button>`                 | Inserts an empty line below                                                    |
+| `line-remove`                   | `<button>`                 | Removes the line                                                               |
+| `row-add-chord`                 | `<button>`                 | Chord picker at position 0 of an empty row or the extra last row               |
+| `chords-input`                  | `<input dir="ltr">`        | Chords of a chord-only line, space separated                                   |
+| `comment-input`                 | `<input dir="auto">`       | Text of a comment line                                                         |
+| `visual-verbatim`               | `<pre>`                    | A line the visual editor shows read-only                                       |
+| `section-kind`                  | `<select>`                 | Section type                                                                   |
+| `section-label`                 | `<input dir="auto">`       | Section label                                                                  |
+| `section-up`                    | `<button>`                 | Moves the section before the previous section                                  |
+| `section-down`                  | `<button>`                 | Moves the section after the next section                                       |
+| `section-remove`                | `<button>`                 | Removes the section and its lines                                              |
+| `add-section-kind`              | `<select>`                 | Type of the section to add                                                     |
+| `add-section`                   | `<button>`                 | Adds a section                                                                 |
+| `chord-picker`                  | `<div role="dialog">`      | Chord picker popover                                                           |
+| `chord-input`                   | `<input role="combobox">`  | Chord name                                                                     |
+| `chord-option`                  | `<li role="option">`       | One suggested chord                                                            |
+| `chord-apply`                   | `<button>`                 | Applies the typed chord                                                        |
+| `chord-remove`                  | `<button>`                 | Removes the chord                                                              |
+| `chord-move-left`               | `<button>`                 | Moves the chord one position to the visual left                                |
+| `chord-move-right`              | `<button>`                 | Moves the chord one position to the visual right                               |
+| `chord-warning`                 | `<p role="status">`        | `Unrecognized chord` notice                                                    |
+| `chord-close`                   | `<button>`                 | Closes the picker                                                              |
+| `add-to-setlist`                | `<div role="dialog">`      | Add to setlist dialog                                                          |
+| `add-to-setlist-cancel`         | `<button>`                 | Closes the dialog                                                              |
+| `add-to-setlist-confirm`        | `<button type="submit">`   | Adds to the chosen or new setlist; disabled until the choice is valid          |
+| `add-to-setlist-name`           | `<input>`                  | Name of the new setlist; typing selects the New setlist option                 |
+| `add-to-setlist-new-option`     | `<input type="radio">`     | The New setlist choice                                                         |
+| `add-to-setlist-option`         | `<input type="radio">`     | One per existing setlist                                                       |
+| `add-selected-to-setlist`       | `<button>`                 | Select mode: adds the selected songs to a setlist; disabled with none          |
+| `app-status`                    | `<p role="status">`        | Status after adding to a setlist or saving a Word file (its name)              |
+| `setlist-pdf-hint`              | `<p>`                      | The `pdfHint` text above the open setlist's export buttons                     |
+| `song-add-to-setlist`           | `<button>`                 | Open song header: adds the song to a setlist (database mode)                   |
+| `song-print`                    | `<button>`                 | Open song header: prints the song at its current transpose and capo            |
+| `song-export-pdf`               | `<button>`                 | Open song header: PDF through the print dialog (current view)                  |
+| `song-export-word`              | `<button>`                 | Open song header: Word document (current transpose and capo)                   |
+| `song-pdf-hint`                 | `<span>`                   | The `pdfHint` text next to the open song's Export PDF button                   |
+| `confirm-delete-setlist`        | `<div role="alertdialog">` | Setlist delete confirmation dialog                                             |
+| `confirm-delete-setlist-cancel` | `<button>`                 | Keeps the setlist                                                              |
+| `confirm-delete-setlist-yes`    | `<button>`                 | Deletes the setlist                                                            |
+| `setlist-announce`              | `<p aria-live="polite">`   | Announces the last move of an entry                                            |
+| `setlist-create`                | `<button type="submit">`   | Creates a setlist from the name input                                          |
+| `setlist-delete`                | `<button>`                 | Opens the setlist delete confirmation                                          |
+| `setlist-duplicate`             | `<button>`                 | Duplicates the setlist                                                         |
+| `setlist-editor`                | `<section>`                | The setlist editor in the main pane                                            |
+| `setlist-entries`               | `<ol>`                     | The ordered entries of the setlist                                             |
+| `setlist-entries-empty`         | `<p>`                      | Empty state of a setlist without entries                                       |
+| `setlist-entry`                 | `<li>`                     | One per entry; `data-drop` marks the drop target while dragging                |
+| `setlist-entry-capo`            | `<select>`                 | Capo of the entry; the empty value is the song default                         |
+| `setlist-entry-down`            | `<button>`                 | Moves the entry one place down                                                 |
+| `setlist-entry-handle`          | `<button>`                 | Pointer-drag handle of the entry                                               |
+| `setlist-entry-key`             | `<bdi dir="ltr">`          | Sounding key of the entry, only when the song has a key                        |
+| `setlist-entry-position`        | `<span>`                   | 1-based position of the entry                                                  |
+| `setlist-entry-remove`          | `<button>`                 | Removes the entry from the setlist                                             |
+| `setlist-entry-title`           | `<button>`                 | Opens the entry's song                                                         |
+| `setlist-entry-transpose-down`  | `<button>`                 | Transposes the entry down by one semitone                                      |
+| `setlist-entry-transpose-up`    | `<button>`                 | Transposes the entry up by one semitone                                        |
+| `setlist-entry-transpose-value` | `<bdi>`                    | Signed transpose of the entry                                                  |
+| `setlist-entry-up`              | `<button>`                 | Moves the entry one place up                                                   |
+| `setlist-export-pdf`            | `<button>`                 | Exports the setlist as PDF                                                     |
+| `setlist-export-word`           | `<button>`                 | Exports the setlist as a Word document                                         |
+| `setlist-name-input`            | `<input>`                  | Name of the setlist to create                                                  |
+| `setlist-print`                 | `<button>`                 | Prints the setlist                                                             |
+| `setlist-rename`                | `<button>`                 | Starts renaming the setlist                                                    |
+| `setlist-rename-input`          | `<input>`                  | Inline rename field (Enter commits, Escape cancels)                            |
+| `setlist-row`                   | `<li>`                     | One per setlist in the sidebar                                                 |
+| `setlist-select`                | `<button>`                 | Selects the setlist; `aria-current="true"` on the selected one                 |
+| `setlists-empty`                | `<p>`                      | Empty state of the setlists panel                                              |
+| `setlists-panel`                | `<div>`                    | The sidebar setlists panel                                                     |
+| `sidebar-panel-setlists`        | `<div role="tabpanel">`    | The Setlists sidebar content; labelled by the Setlists tab                     |
+| `sidebar-panel-songs`           | `<div role="tabpanel">`    | The Songs sidebar content; labelled by the Songs tab                           |
+| `sidebar-tabs`                  | `<div role="tablist">`     | The Songs / Setlists switch                                                    |
+| `tab-setlists`                  | `<button role="tab">`      | The Setlists tab; when selected, `aria-controls` is its panel id               |
+| `tab-songs`                     | `<button role="tab">`      | The Songs tab; when selected, `aria-controls` is its panel id                  |
+| `ai-import`                     | `<button>`                 | Opens the Import with AI dialog                                                |
+| `ai-import-dialog`              | `<div role="dialog">`      | The Import with AI dialog                                                      |
+| `ai-source-document`            | `<input type="radio">`     | Source: extract the text from a document                                       |
+| `ai-source-attach`              | `<input type="radio">`     | Source: attach the file to the AI chat yourself                                |
+| `ai-pick-document`              | `<button>`                 | Picks a document and extracts its text                                         |
+| `ai-picked`                     | `<p>`                      | File name and character count of the picked document                           |
+| `ai-pick-error`                 | `<p role="alert">`         | Why the document could not be read                                             |
+| `ai-pick-warnings`              | `<ul>`                     | Extraction warnings of the picked document                                     |
+| `ai-prompt`                     | `<textarea readonly>`      | The prompt to copy                                                             |
+| `ai-prompt-hint`                | `<p>`                      | Shown instead of the prompt until a document is picked                         |
+| `ai-copy`                       | `<button>`                 | Copies the prompt to the clipboard                                             |
+| `ai-copied`                     | `<span role="status">`     | The prompt was copied                                                          |
+| `ai-copy-failed`                | `<span role="status">`     | Copying failed; the prompt is selected for Ctrl+C                              |
+| `ai-reply`                      | `<textarea>`               | Where the AI reply is pasted                                                   |
+| `ai-parse`                      | `<button>`                 | Splits the reply into songs                                                    |
+| `ai-parse-error`                | `<p role="alert">`         | The reply holds no songs                                                       |
+| `ai-truncated`                  | `<p role="status">`        | The reply held more songs than can be listed                                   |
+| `ai-songs`                      | `<ul>`                     | The songs found in the reply                                                   |
+| `ai-song`                       | `<li>`                     | One per song found                                                             |
+| `ai-review`                     | `<button>`                 | Reviews the songs found, one by one, in the editor                             |
+| `ai-cancel`                     | `<button>`                 | Closes the dialog                                                              |
+| `editor-convert-ai`             | `<button>`                 | Opens Import with AI with the document under review                            |
+| `editor-notes`                  | `<ul>`                     | Notes on the document under review                                             |
+| `about-open`                    | `<button>`                 | Sidebar heading button; opens the About dialog                                 |
+| `about-dialog`                  | dialog container           | The About dialog (`role="dialog"`)                                             |
+| `about-version`                 | `<p>`                      | The version line                                                               |
+| `about-status`                  | `<p>`                      | Update status line (polite live region)                                        |
+| `about-check`                   | `<button>`                 | Checks for updates                                                             |
+| `about-install`                 | `<button>`                 | Installs the available update and restarts; present only when one is available |
+| `about-auto-check`              | `<input>`                  | Checkbox: check for updates at startup                                         |
+| `about-close`                   | `<button>`                 | Closes the About dialog                                                        |
+| `update-banner`                 | banner `role="status"`     | Startup check found an update                                                  |
+| `update-banner-view`            | `<button>`                 | Opens the About dialog                                                         |
+| `update-banner-dismiss`         | `<button>`                 | Hides the banner for the session                                               |
 
 ## Strings
 
@@ -1132,6 +1145,12 @@ Coordinates have two meanings:
 | `reset`                | `Reset`                                                                                                                      |
 | `key`                  | `Key`                                                                                                                        |
 | `shapes`               | `Shapes`                                                                                                                     |
+| `diagramsHeading`      | `Chord diagrams`                                                                                                             |
+| `diagramsShow`         | `Show chord diagrams`                                                                                                        |
+| `diagramsHide`         | `Hide chord diagrams`                                                                                                        |
+| `diagramNone`          | `No diagram`                                                                                                                 |
+| `diagramPrevious`      | `Previous voicing`                                                                                                           |
+| `diagramNext`          | `Next voicing`                                                                                                               |
 | `diagnostics`          | `Diagnostics`                                                                                                                |
 | `noSongSelected`       | `Select a song`                                                                                                              |
 | `searchLabel`          | `Search songs`                                                                                                               |
@@ -1345,15 +1364,81 @@ read every string with `const t = useT()` and `t("<key>", vars)`:
 - `exportSaved` (`name` = the saved file's base name, wrapped in the bidi
   isolates): `Saved <name>`.
 - `capoSongDefault` (`n` = the song's own capo): `Song default (5)`.
+- `diagramVoicing` (`n`, `total`; a plain template, not a count plural): `Voicing 2 of 3`.
+- `aboutVersion` (`version`, wrapped in U+2068 / U+2069): `Version 0.2.0`.
+- `updatesAvailable` (`version`, wrapped in the bidi isolates): `Version 0.3.0 is available.`
+- `updatesDownloading` (`percent`; a plain template): `Downloading the update… 40%`.
+- `updateBanner` (`version`, wrapped in the bidi isolates): `Shir 0.3.0 is available.`
 
 The native open-files dialog filter name is `fileFilterSongs`, read from the
 current language each time the dialog opens.
+| `aboutOpen` | `About Shir` |
+| `aboutTitle` | `About Shir` |
+| `aboutDescription` | `Hebrew and English guitar chord sheets, offline.` |
+| `aboutPrivacy` | `Shir works offline. Its only network request is the update check, which you can turn off below.` |
+| `aboutVersionUnknown` | `Version unknown` |
+| `updatesCheck` | `Check for updates` |
+| `updatesChecking` | `Checking for updates…` |
+| `updatesUpToDate` | `You have the latest version.` |
+| `updatesInstall` | `Install and restart` |
+| `updatesDownloadingUnknown` | `Downloading the update…` |
+| `updatesInstalling` | `Installing the update…` |
+| `updatesCheckFailed` | `Could not check for updates.` |
+| `updatesInstallFailed` | `Could not install the update.` |
+| `updatesAutoCheck` | `Check for updates at startup` |
+| `aboutClose` | `Close` |
+| `updateBannerView` | `View` |
+| `updateBannerDismiss` | `Dismiss` |
+
+## Chord diagrams
+
+An open song (database or bundled mode) shows a collapsible strip of chord
+diagrams under the diagnostics panel (`SongDiagrams`). It lists the distinct
+chords of the viewed song (`songChordDiagrams(view.song)`), so it follows
+transpose and capo in the same render. `diagram-toggle` shows or hides it; the
+state is stored as `{"strip":"shown"|"hidden"}` in `shir.diagrams`
+(`diagramPrefs.ts`; shown by default, also when the value is missing or
+malformed). A song without chords renders no strip. The voicing choice per
+chord lasts for the session. The strip follows the interface direction (first
+chord at the inline start); each diagram and caption stays `dir="ltr"`. The
+editor preview has neither strip nor popovers.
+
+Hovering or focusing a chord in the song sheet opens a diagram popover
+(`chordPopover` on `SongView`, with `chordDiagram` as the lookup).
+
+Print and PDF (single song or setlist) add a print strip to each song, after the
+header and before the sheet, exactly when the strip is shown; the screen strip
+and the popovers are chrome and stay hidden in print. Word export is unchanged.
+
+## About and updates
+
+A button (`about-open`) in the sidebar heading row opens the About dialog
+(`AboutDialog`): app name, version (from the app plugin; `aboutVersionUnknown`
+when it fails), the privacy line, a polite status line, `about-check`,
+`about-install` (only when an update is available), the `about-auto-check`
+checkbox and `about-close`. Escape closes it and focus returns to the button.
+
+Updates go through `updater.ts`, the only module that imports the updater,
+process and app plugins. The `useUpdates` hook holds the state (idle, checking,
+upToDate, available, downloading, installing, error). A check while another runs
+is ignored; installing downloads, then restarts the app.
+
+The startup check runs once per app run, 5000 ms after mount, only when
+`shir.updates` has `autoCheck` on (the default) and `navigator.webdriver` is not
+true. It is silent: an error returns to idle and is logged through the webview
+error log. When it finds an update, a dismissible banner (`update-banner`) offers
+`update-banner-view`, which opens the dialog. The checkbox state is stored as
+`{"autoCheck":true|false}` in `shir.updates` (`updatePrefs.ts`).
+
+The updater plugin is registered only when `SHIR_NO_UPDATE_CHECK` is not `1`
+and `SHIR_SMOKE` is not `1` (`updater_enabled` in `lib.rs`), so end-to-end runs
+and the launch smoke never contact the update server. The frontend drives every
+check; Rust never checks.
 
 ## Out of scope
 
 - TanStack Router and Zustand.
 - Persistence of the last open song and of the transpose and capo view
-  settings (only the library sort and filter, `shir.library`, and the interface
-  language, `shir.locale`, are stored).
-- Chord diagrams.
+  settings (only the library sort and filter, `shir.library`, the chord-diagram strip
+  state, `shir.diagrams`, the startup update check, `shir.updates`, and the interface language, `shir.locale`, are stored).
 - Print layout beyond the setlist and song export (§ Print and export).

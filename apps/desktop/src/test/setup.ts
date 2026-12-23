@@ -13,5 +13,14 @@ afterEach(() => {
   void i18n.changeLanguage("en");
   window.localStorage.removeItem(LOCALE_STORAGE_KEY);
   window.localStorage.removeItem("shir.library");
+  window.localStorage.removeItem("shir.diagrams");
+  window.localStorage.removeItem("shir.updates");
   applyDocumentLocale(document, "en");
 });
+
+// svguitar (via svg.js) measures elements with getBBox, which jsdom lacks. A fixed box is
+// enough for structure tests; real geometry is covered by web/diagrams.web.ts.
+const svgProto = SVGElement.prototype as unknown as { getBBox?: () => unknown };
+if (!svgProto.getBBox) {
+  svgProto.getBBox = () => ({ x: 0, y: 0, width: 10, height: 10 });
+}

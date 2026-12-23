@@ -43,4 +43,32 @@ describe("PrintDocument", () => {
     ) as HTMLElement;
     expect(header.textContent).not.toContain(LABELS.capo);
   });
+
+  it("renders a print diagram strip per song, after the header, only when diagrams is true", () => {
+    const doc = docOf("T", [entry("en_plain"), entry("he_niqqud")]);
+    const on = render(
+      <PrintDocument doc={doc} cover={false} diagrams {...props} />,
+    );
+    const songs = on.container.querySelectorAll("[data-print-song]");
+    expect(songs).toHaveLength(2);
+    for (const s of songs) {
+      const strip = s.querySelector('[data-diagram-strip="print"]');
+      expect(strip).not.toBeNull();
+      const header = s.querySelector("[data-print-header]") as Element;
+      const body = s.querySelector("[data-song]") as Element;
+      expect(
+        header.compareDocumentPosition(strip as Element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        (strip as Element).compareDocumentPosition(body) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    on.unmount();
+    const off = render(
+      <PrintDocument doc={doc} cover={false} diagrams={false} {...props} />,
+    );
+    expect(off.container.querySelector("[data-diagram-strip]")).toBeNull();
+  });
 });

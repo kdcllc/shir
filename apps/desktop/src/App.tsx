@@ -14,10 +14,14 @@ import type {
   SongModel,
 } from "chord-core";
 import { SongView } from "chord-render";
+import { chordDiagram } from "chord-core";
 import styles from "./App.module.css";
 import { AddToSetlistDialog } from "./components/AddToSetlistDialog";
 import { AiImportDialog } from "./components/AiImportDialog";
 import type { AiDocument } from "./components/AiImportDialog";
+import { AboutDialog } from "./components/AboutDialog";
+import { UpdateBanner } from "./components/UpdateBanner";
+import { useUpdates } from "./useUpdates";
 import { ConfirmDelete } from "./components/ConfirmDelete";
 import { ConfirmDiscard } from "./components/ConfirmDiscard";
 import { DiagnosticsPanel } from "./components/DiagnosticsPanel";
@@ -38,8 +42,10 @@ import type { SidebarView } from "./components/SidebarTabs";
 import { SongHeader } from "./components/SongHeader";
 import { SongIndex } from "./components/SongIndex";
 import type { SongIndexItem } from "./components/SongIndex";
+import { SongDiagrams } from "./components/SongDiagrams";
 import { SongList } from "./components/SongList";
 import { ViewControls } from "./components/ViewControls";
+import { readDiagramPrefs, storeDiagramPrefs } from "./diagramPrefs";
 import { deleteMany } from "./deleteSongs";
 import type { SongIdSet } from "./deleteSongs";
 import {
@@ -250,6 +256,9 @@ export function App() {
   };
   const bundled = useMemo(() => loadLibrary(), []);
   const [mode, setMode] = useState(loadingMode);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+  const updates = useUpdates();
   const [summaries, setSummaries] = useState(noSummaries);
   const [selectedId, setSelectedId] = useState(noId);
   const [dbCurrent, setDbCurrent] = useState(noCurrent);
@@ -282,6 +291,7 @@ export function App() {
   const [prefs, setPrefsState] = useState(() =>
     readLibraryPrefs(window.localStorage),
   );
+  const [diagramPrefs, setDiagramPrefs] = useState(() => readDiagramPrefs());
   const live = useRef(noLive());
   const sessionKey = useRef(0);
   const request = useRef(0);
@@ -515,6 +525,14 @@ export function App() {
         summaries.find((s) => s.id === id) ?? knownHits.current.get(id),
       );
     });
+
+  const toggleDiagrams = () => {
+    const next = {
+      strip: diagramPrefs.strip === "shown" ? "hidden" : "shown",
+    } as const;
+    setDiagramPrefs(next);
+    storeDiagramPrefs(window.localStorage, next);
+  };
 
   const setPrefs = (next: LibraryPrefs) => {
     setPrefsState(next);
@@ -824,7 +842,14 @@ export function App() {
           });
         }
       } else {
-        await printExport(doc, { cover, labels, meta, mode });
+        await printExport(doc, {
+          cover,
+          labels,
+          meta,
+          mode,
+          diagrams: diagramPrefs.strip === "shown",
+          diagramNone: t("diagramNone"),
+        });
       }
     } catch {
       setNotice({ key: failure });
@@ -1158,8 +1183,28 @@ export function App() {
             {t("appName")} {t("separator")}{" "}
             <bdi lang="he">{t("appNameHebrew")}</bdi>
           </h1>
+          <button
+            type="button"
+            className={styles["about-open"]}
+            data-testid="about-open"
+            aria-label={t("aboutOpen")}
+            title={t("aboutOpen")}
+            data-ui-chrome
+            onClick={() => setAboutOpen(true)}
+          >
+            <span aria-hidden="true">i</span>
+          </button>
           <LocaleToggle />
         </div>
+        {updates.startupFound &&
+          !bannerDismissed &&
+          updates.state.kind === "available" && (
+            <UpdateBanner
+              version={updates.state.version}
+              onView={() => setAboutOpen(true)}
+              onDismiss={() => setBannerDismissed(true)}
+            />
+          )}
         {showLoading && <p data-ui-chrome>{t("loadingLibrary")}</p>}
         {showBundled && (
           <>
@@ -1571,7 +1616,18 @@ export function App() {
             <DiagnosticsPanel
               diagnostics={[...entry.diagnostics, ...view.diagnostics]}
             />
-            <SongView song={view.song} />
+            <SongDiagrams
+              song={view.song}
+              shown={diagramPrefs.strip === "shown"}
+              onToggle={toggleDiagrams}
+            />
+            <SongView
+              song={view.song}
+              chordPopover={{
+                lookup: chordDiagram,
+                labels: { noDiagram: t("diagramNone") },
+              }}
+            />
           </>
         )}
         {showLoadFailed && <p role="alert">{t("songLoadFailed")}</p>}
@@ -1605,6 +1661,9 @@ export function App() {
           onImport={(songs) => reviewAiSongs(songs, aiRequest)}
           onCancel={() => setAiRequest(undefined)}
         />
+      )}
+      {aboutOpen && (
+        <AboutDialog updates={updates} onClose={() => setAboutOpen(false)} />
       )}
       {deleting !== undefined && (
         <ConfirmDelete

@@ -119,3 +119,16 @@
 .tabpanel {
   display: contents;
 }
+
+.about-open {
+  margin-inline-start: auto;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  border: 1px solid GrayText;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-style: italic;
+  cursor: pointer;
+}
