@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shir</title>
+    <meta
+      name="description"
+      content="Shir - offline chord sheets for Hebrew and English."
+    />
+    <meta property="og:title" content="Shir" />
+    <meta
+      property="og:description"
+      content="Shir - offline chord sheets for Hebrew and English."
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://kdcllc.github.io/shir/en/"
+    />
+    <link
+      rel="alternate"
+      hreflang="he"
+      href="https://kdcllc.github.io/shir/he/"
+    />
+    <script>
+      (function () {
+        var l =
+          (navigator.languages && navigator.languages[0]) ||
+          navigator.language ||
+          "";
+        location.replace(/^he(?:$|-)/i.test(l) ? "./he/" : "./en/");
+      })();
+    </script>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 3rem auto;
+        max-inline-size: 30rem;
+        padding-inline: 1rem;
+      }
+      a {
+        margin-inline-end: 1.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Shir</h1>
+    <p><a href="./en/">English</a> <a href="./he/" lang="he">עברית</a></p>
+    <noscript>
+      <p>JavaScript is off. Choose a language above.</p>
+    </noscript>
+  </body>
+</html>
