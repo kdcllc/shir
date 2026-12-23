@@ -15,14 +15,17 @@ import {
   TARGETS,
   assetName,
   bumpFromLabels,
+  checksummedAssets,
   eligiblePrs,
   installNotes,
   isReleaseBranch,
   latestVersionTag,
   nextVersion,
   planRelease,
+  releaseAssets,
   selectMergedPr,
   stepSummary,
+  updaterManifest,
   versionConfig,
 } from "./release-plan.mjs";
 
@@ -311,9 +314,9 @@ describe("stepSummary", () => {
 });
 
 describe("TARGETS and assetName", () => {
-  it("has the four targets with host triples", () => {
+  it("has the five targets with host triples", () => {
     expect(
-      TARGETS.map((t) => [t.id, t.runner, t.bundle, t.rustTriple]),
+      TARGETS.map((t) => [t.id, t.runner, t.bundle, t.hostTriple]),
     ).toEqual([
       ["windows-x64", "windows-latest", "nsis", "x86_64-pc-windows-msvc"],
       ["windows-arm64", "windows-11-arm", "nsis", "aarch64-pc-windows-msvc"],
@@ -324,16 +327,31 @@ describe("TARGETS and assetName", () => {
         "appimage",
         "aarch64-unknown-linux-gnu",
       ],
+      ["macos-universal", "macos-latest", "app,dmg", "aarch64-apple-darwin"],
     ]);
+    const mac = TARGETS[4];
+    expect(mac?.tauriTarget).toBe("universal-apple-darwin");
+    expect(mac?.rustTargets).toEqual([
+      "aarch64-apple-darwin",
+      "x86_64-apple-darwin",
+    ]);
+    expect(mac?.updaterArtifact).toBe(".app.tar.gz");
+    expect(mac?.updaterKeys).toEqual(["darwin-aarch64", "darwin-x86_64"]);
+    for (const t of TARGETS.slice(0, 4)) {
+      expect(t.tauriTarget).toBeNull();
+      expect(t.rustTargets).toEqual([]);
+      expect(t.updaterArtifact).toBe("installer");
+    }
     expect(Object.isFrozen(TARGETS)).toBe(true);
     expect(Object.isFrozen(TARGETS[0])).toBe(true);
   });
-  it("names all four assets", () => {
+  it("names all five assets", () => {
     expect(TARGETS.map((t) => assetName(t.id, "0.1.0"))).toEqual([
       "Shir_0.1.0_windows_x64-setup.exe",
       "Shir_0.1.0_windows_arm64-setup.exe",
       "Shir_0.1.0_linux_x86_64.AppImage",
       "Shir_0.1.0_linux_aarch64.AppImage",
+      "Shir_0.1.0_macos_universal.dmg",
     ]);
   });
   it("throws on unknown target or bad version", () => {
@@ -343,9 +361,9 @@ describe("TARGETS and assetName", () => {
 });
 
 function sumsFor(version: string): string {
-  return TARGETS.map(
-    (t, i) => `${String(i).repeat(64)}  ${assetName(t.id, version)}`,
-  ).join("\n");
+  return checksummedAssets(version)
+    .map((name, i) => `${String(i).repeat(64)}  ${name}`)
+    .join("\n");
 }
 
 describe("installNotes", () => {
@@ -363,12 +381,18 @@ describe("installNotes", () => {
     expect(md).toContain("libfuse2t64");
     expect(md).toContain("sha256sum -c --ignore-missing SHA256SUMS.txt");
     expect(md).toContain("Get-FileHash");
+    expect(md).toContain("shasum -a 256 -c");
+    expect(md).toContain("xattr -dr com.apple.quarantine");
+    expect(md).toContain("right-click");
+    expect(md).toContain("gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt");
+    expect(md).toContain("older than 0.2.0");
+    expect(md).toContain("Shir_0.2.0_macos_universal.dmg");
     expect(md).toContain(`## SHA256 checksums\n\n\`\`\`\n${sums}\n\`\`\``);
     expect(md).not.toMatch(/[֐-׿]/);
   });
-  it("rejects sums that do not list exactly the four assets", () => {
+  it("rejects sums that do not list exactly the installers and updater tarball", () => {
     expect(() => installNotes("0.2.0", sumsFor("0.1.0"))).toThrow(
-      /exactly the four assets/,
+      /exactly the installers/,
     );
     const three = sumsFor("0.2.0").split("\n").slice(1).join("\n");
     expect(() => installNotes("0.2.0", three)).toThrow();
@@ -381,8 +405,74 @@ describe("installNotes", () => {
 
 describe("versionConfig", () => {
   it("returns the JSON override", () => {
-    expect(versionConfig("1.2.3")).toBe('{"version":"1.2.3"}');
+    expect(JSON.parse(versionConfig("1.2.3"))).toEqual({
+      version: "1.2.3",
+      bundle: { createUpdaterArtifacts: true },
+    });
     expect(() => versionConfig("1.2")).toThrow("1.2");
+  });
+  it("adds the Windows thumbprint and macOS ad-hoc identity on request", () => {
+    const c = JSON.parse(
+      versionConfig("1.2.3", { windowsThumbprint: "AB12", macosAdhoc: true }),
+    );
+    expect(c.bundle.windows).toEqual({
+      certificateThumbprint: "AB12",
+      digestAlgorithm: "sha256",
+      timestampUrl: "http://timestamp.digicert.com",
+    });
+    expect(c.bundle.macOS).toEqual({ signingIdentity: "-" });
+    expect(c.bundle.createUpdaterArtifacts).toBe(true);
+    expect(JSON.parse(versionConfig("1.2.3")).bundle.windows).toBeUndefined();
+  });
+});
+
+describe("releaseAssets and updaterManifest", () => {
+  const sigDir = (omit?: string, empty?: string): ((f: string) => string) => {
+    return (f) => (f === omit ? "" : f === empty ? "  \n" : `sig-of-${f}\n`);
+  };
+  it("lists 13 sorted files", () => {
+    const list = releaseAssets("0.2.0");
+    expect(list).toHaveLength(13);
+    expect([...list].sort()).toEqual(list);
+    expect(list).toContain("latest.json");
+    expect(list).toContain("SHA256SUMS.txt");
+    expect(list).toContain("Shir_0.2.0_macos_universal.app.tar.gz.sig");
+    expect(list.filter((f) => f.endsWith(".sig"))).toHaveLength(5);
+  });
+  it("builds a manifest with six platform keys and shared macOS url", () => {
+    const m = updaterManifest({
+      version: "0.2.0",
+      tag: "v0.2.0",
+      pubDate: "2026-01-01T00:00:00Z",
+      readSig: sigDir(),
+    });
+    expect(Object.keys(m.platforms).sort()).toEqual([
+      "darwin-aarch64",
+      "darwin-x86_64",
+      "linux-aarch64",
+      "linux-x86_64",
+      "windows-aarch64",
+      "windows-x86_64",
+    ]);
+    expect(m.version).toBe("0.2.0");
+    expect(m.pub_date).toBe("2026-01-01T00:00:00Z");
+    expect(m.notes).toContain("releases/tag/v0.2.0");
+    expect(m.platforms["windows-x86_64"]).toEqual({
+      url: "https://github.com/kdcllc/shir/releases/download/v0.2.0/Shir_0.2.0_windows_x64-setup.exe",
+      signature: "sig-of-Shir_0.2.0_windows_x64-setup.exe.sig",
+    });
+    expect(m.platforms["darwin-aarch64"]).toEqual(m.platforms["darwin-x86_64"]);
+    expect(m.platforms["darwin-aarch64"]?.url).toMatch(/\.app\.tar\.gz$/);
+  });
+  it("fails on an absent or empty signature", () => {
+    const base = { version: "0.2.0", tag: "v0.2.0", pubDate: "x" };
+    const f = "Shir_0.2.0_linux_x86_64.AppImage.sig";
+    expect(() => updaterManifest({ ...base, readSig: sigDir(f) })).toThrow(
+      `missing signature ${f}`,
+    );
+    expect(() =>
+      updaterManifest({ ...base, readSig: sigDir(undefined, f) }),
+    ).toThrow(`missing signature ${f}`);
   });
 });
 
@@ -505,7 +595,63 @@ describe("release-plan CLI", { timeout: 60_000 }, () => {
     const out = path.join(dir, "override.json");
     const res = run(["version-config", "--version", "1.2.3", "--out", out]);
     expect(res.status).toBe(0);
-    expect(readFileSync(out, "utf8")).toBe('{"version":"1.2.3"}');
+    expect(JSON.parse(readFileSync(out, "utf8"))).toEqual({
+      version: "1.2.3",
+      bundle: { createUpdaterArtifacts: true },
+    });
+  });
+
+  it("version-config accepts --windows-thumbprint and the --macos-adhoc switch", () => {
+    const out = path.join(dir, "override2.json");
+    const res = run([
+      "version-config",
+      "--version",
+      "1.2.3",
+      "--macos-adhoc",
+      "--windows-thumbprint",
+      "CD34",
+      "--out",
+      out,
+    ]);
+    expect(res.status).toBe(0);
+    const c = JSON.parse(readFileSync(out, "utf8"));
+    expect(c.bundle.windows.certificateThumbprint).toBe("CD34");
+    expect(c.bundle.macOS.signingIdentity).toBe("-");
+  });
+
+  it("assets prints the 13 release files", () => {
+    const res = run(["assets", "--version", "0.2.0"]);
+    expect(res.status).toBe(0);
+    expect(res.stdout.trim().split("\n")).toEqual(releaseAssets("0.2.0"));
+  });
+
+  it("updater-manifest writes latest.json and fails on a missing sig", () => {
+    const sigs = path.join(dir, "sigs");
+    mkdirSync(sigs, { recursive: true });
+    const args = [
+      "updater-manifest",
+      "--version",
+      "0.2.0",
+      "--dir",
+      sigs,
+      "--tag",
+      "v0.2.0",
+      "--pub-date",
+      "2026-01-01T00:00:00Z",
+    ];
+    const bad = run(args);
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toMatch(/^release-plan: missing signature /);
+    for (const f of releaseAssets("0.2.0").filter((x) => x.endsWith(".sig"))) {
+      writeFileSync(path.join(sigs, f), `sig:${f}\n`);
+    }
+    const ok = run(args);
+    expect(ok.status).toBe(0);
+    const j = JSON.parse(ok.stdout);
+    expect(Object.keys(j.platforms)).toHaveLength(6);
+    expect(j.platforms["linux-aarch64"].signature).toBe(
+      "sig:Shir_0.2.0_linux_aarch64.AppImage.sig",
+    );
   });
 
   it("notes prints install notes from a sums file", () => {

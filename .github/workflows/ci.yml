@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest]
+        os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -137,6 +137,10 @@ jobs:
       - name: Launch smoke (Linux)
         if: runner.os == 'Linux'
         run: xvfb-run -a scripts/smoke/smoke-launch.sh apps/desktop/src-tauri/target/debug/shir
+
+      - name: Launch smoke (macOS)
+        if: runner.os == 'macOS'
+        run: scripts/smoke/smoke-launch.sh apps/desktop/src-tauri/target/debug/shir
 
       - name: Install E2E dependencies (Linux)
         if: runner.os == 'Linux'
