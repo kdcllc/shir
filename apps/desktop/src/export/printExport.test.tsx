@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { docOf, entry, LABELS, META } from "./testSupport";
 
 vi.mock("./PrintDocument", () => ({
-  PrintDocument: () => (
-    <div data-print-root="">
+  PrintDocument: ({ diagrams }: { diagrams?: boolean }) => (
+    <div data-print-root="" data-diagrams={String(diagrams)}>
       <section data-print-song="">
         <div data-song="" data-overlap-pass="0" />
       </section>
@@ -14,7 +14,7 @@ vi.mock("./PrintDocument", () => ({
 import { printExport } from "./printExport";
 
 const doc = docOf("רשימת/שירים", [entry("he_niqqud")]);
-const base = { cover: false, labels: LABELS, meta: META };
+const base = { cover: false, labels: LABELS, meta: META, diagrams: false };
 
 let printSpy: ReturnType<typeof vi.fn>;
 let appRoot: HTMLElement;
@@ -289,5 +289,17 @@ describe("printExport", () => {
     await vi.advanceTimersByTimeAsync(300);
     await p;
     expect(printSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes diagrams true and false through to the print document", async () => {
+    for (const diagrams of [true, false]) {
+      const p = printExport(doc, { ...base, mode: "print", diagrams });
+      await vi.advanceTimersByTimeAsync(0);
+      finishOverlap();
+      await vi.advanceTimersByTimeAsync(200);
+      await p;
+      expect(printRoot()?.getAttribute("data-diagrams")).toBe(String(diagrams));
+      window.dispatchEvent(new Event("afterprint"));
+    }
   });
 });

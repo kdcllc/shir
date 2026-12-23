@@ -300,7 +300,9 @@ the commands that use `DbState`, a poisoned lock returns `Storage`.
 `build.rs` lists all 19 commands, `collect_commands!` registers them with
 `log_webview_error` last, and `capabilities/default.json` grants
 `core:default`, `dialog:allow-open` (the `tauri-plugin-dialog` file picker,
-registered in `src/lib.rs`), `allow-save-song`, `allow-get-song`,
+registered in `src/lib.rs`), `updater:default` and `process:allow-restart` (the
+updater and process plugins behind the About dialog update check),
+`allow-save-song`, `allow-get-song`,
 `allow-list-songs`, `allow-delete-song`, `allow-search-songs`,
 `allow-read-text-file`, `allow-save-export-docx`, `allow-extract-document`,
 `allow-list-setlists`,

@@ -37,7 +37,9 @@ app. Root `pnpm test` runs it. The WebdriverIO specs are `specs/*.e2e.ts`.
 tauri-driver and WebKitWebDriver capabilities cannot set the app's environment. The
 capability `tauri:options.application` therefore points at a generated wrapper script
 (`<run dir>/launch.sh`) that exports `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`,
-`LANG`, `LC_ALL` and `LANGUAGE` and then `exec`s the real binary.
+`LANG`, `LC_ALL` and `LANGUAGE` and then `exec`s the real binary. It also exports
+`SHIR_NO_UPDATE_CHECK=1`, which turns off the app's startup update check so a spec never
+reaches the network for an update.
 
 - `beforeSession` (`wdio.conf.ts`) creates a new temporary profile directory and writes
   the wrapper for English (`en_US.UTF-8`) before each spec file's session starts.
@@ -53,15 +55,17 @@ hard-coded copies.
 
 ## Specs
 
-| Spec               | Covers                                                                                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `locale.e2e.ts`    | first-launch detection, toggle, persistence, mirroring                                                                                           |
-| `direction.e2e.ts` | song direction and the `+` transpose glyph inside the Hebrew UI                                                                                  |
-| `library.e2e.ts`   | language filter, artist sort, persistence across a restart                                                                                       |
-| `editor.e2e.ts`    | g7 F19 (real double-click) and F54 (picker vs Add section)                                                                                       |
-| `setlists.e2e.ts`  | setlist core flow: create, add two songs, reorder, transpose/capo, persistence after a restart, duplicate, song-delete cascade, delete duplicate |
-| `print.e2e.ts`     | g7 F28: print rules unwrapped in the real WebKitGTK cascade; chrome hidden, lyrics visible (English and Hebrew UI)                               |
-| `ai-import.e2e.ts` | Import with AI paste-back: attach prompt, copy result, a two-song reply reviewed and saved, Hebrew chord rendered as an LTR symbol               |
+| Spec               | Covers                                                                                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `locale.e2e.ts`    | first-launch detection, toggle, persistence, mirroring                                                                                                                        |
+| `direction.e2e.ts` | song direction and the `+` transpose glyph inside the Hebrew UI                                                                                                               |
+| `library.e2e.ts`   | language filter, artist sort, persistence across a restart                                                                                                                    |
+| `editor.e2e.ts`    | g7 F19 (real double-click) and F54 (picker vs Add section)                                                                                                                    |
+| `setlists.e2e.ts`  | setlist core flow: create, add two songs, reorder, transpose/capo, persistence after a restart, duplicate, song-delete cascade, delete duplicate                              |
+| `print.e2e.ts`     | g7 F28: print rules unwrapped in the real WebKitGTK cascade; chrome hidden, lyrics visible (English and Hebrew UI)                                                            |
+| `diagrams.e2e.ts`  | chord diagram strip: one diagram per distinct chord, transpose changes the caption, popover on a focused chord, hide and restore across a restart, RTL strip with LTR figures |
+| `about.e2e.ts`     | About dialog: no update banner after launch, app version, automatic check on by default and off after a restart, Escape closes, Hebrew title                                  |
+| `ai-import.e2e.ts` | Import with AI paste-back: attach prompt, copy result, a two-song reply reviewed and saved, Hebrew chord rendered as an LTR symbol                                            |
 
 ## F39 (Paste from the real clipboard): not added
 

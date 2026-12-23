@@ -1,0 +1,54 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 40%);
+}
+
+.dialog {
+  box-sizing: border-box;
+  max-inline-size: 28rem;
+  padding-block: 1rem;
+  padding-inline: 1.25rem;
+  border: 1px solid GrayText;
+  border-radius: 0.5rem;
+  background: Canvas;
+  color: CanvasText;
+  color-scheme: light dark;
+  text-align: start;
+}
+
+.dialog:focus-visible {
+  outline: 2px solid Highlight;
+}
+
+.title {
+  margin-block: 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.body {
+  margin-block: 0 0.75rem;
+}
+
+.status {
+  min-block-size: 1.5em;
+  margin-block: 0 0.75rem;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}

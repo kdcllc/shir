@@ -169,6 +169,28 @@ replies`.
   `data-overlap-pass` too.
 - `computeOverlapPadding` is the pure logical-axis form of the same math.
 
+## Chord diagrams
+
+Diagrams and their captions are LTR in every song, including RTL ones.
+
+- `ChordDiagram` (`packages/chord-render/src/ChordDiagram.tsx`) draws one diagram in a `<figure
+dir="ltr">`; the chord name in its caption sits in `<bdi dir="ltr">`.
+- `ChordPopover` (`ChordPopover.tsx`) is a `role="tooltip"` element with `dir="ltr"`. Its "no diagram"
+  caption keeps the chord name in `<bdi dir="ltr">`. It is chrome (`data-ui-chrome`), so print CSS
+  hides it.
+- `SongView` places the popover by the direction of the chord's line: an LTR line aligns the popover's
+  left edge with the chord's left edge, an RTL line aligns its right edge with the chord's right edge.
+  The result is then clamped to `0 .. song width - popover width`, so a line-initial chord never pushes
+  the popover outside the song box. Only `left` and `top` change, so no chord box moves (the B4 overlap
+  pass is unaffected).
+- `DiagramStrip` (`DiagramStrip.tsx`) renders a `<section dir="ltr">` that isolates its bidi context.
+  The screen strip (`variant="screen"`) is chrome. In the app, `SongDiagrams.module.css` makes it follow
+  the interface direction, so the first chord sits at the inline start; each diagram and caption stays
+  `dir="ltr"` inside it. The print strip (`variant="print"`, mounted by `PrintDocument` per song) is a
+  separate element with no such override, so it stays laid out LTR.
+- Checks: `packages/chord-render/bidi/diagrams.bidi.ts` (figure `dir`, popover clamping for RTL and LTR
+  lines, print media hiding the screen strip and popover and showing the print strip).
+
 ## Direction detection
 
 - `firstStrongDirection` (`packages/chord-core/src/direction.ts`) returns the first strong direction

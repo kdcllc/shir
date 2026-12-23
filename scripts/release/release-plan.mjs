@@ -19,7 +19,9 @@ import { fileURLToPath } from "node:url";
  * }} PullRequest
  * @typedef {{
  *   id: string, os: string, arch: string, runner: string,
- *   bundle: string, ext: string, rustTriple: string,
+ *   bundle: string, ext: string, rustTriple: string, hostTriple: string,
+ *   tauriTarget: string | null, rustTargets: string[],
+ *   updaterArtifact: string, updaterKeys: string[],
  * }} Target
  * @typedef {{ release: false, reason: string }
  *   | { release: true, reason: string, version: string, tag: string,
@@ -220,7 +222,7 @@ export function stepSummary(plan) {
   return `${lines.join("\n")}\n`;
 }
 
-/** Build matrix targets; `rustTriple` is the host triple for the build. */
+/** Build matrix targets; `hostTriple` is the `rustc -vV` host the runner must report. */
 export const TARGETS = Object.freeze(
   /** @type {readonly Target[]} */ ([
     {
@@ -231,6 +233,11 @@ export const TARGETS = Object.freeze(
       bundle: "nsis",
       ext: "-setup.exe",
       rustTriple: "x86_64-pc-windows-msvc",
+      hostTriple: "x86_64-pc-windows-msvc",
+      tauriTarget: null,
+      rustTargets: [],
+      updaterArtifact: "installer",
+      updaterKeys: ["windows-x86_64"],
     },
     {
       id: "windows-arm64",
@@ -240,6 +247,11 @@ export const TARGETS = Object.freeze(
       bundle: "nsis",
       ext: "-setup.exe",
       rustTriple: "aarch64-pc-windows-msvc",
+      hostTriple: "aarch64-pc-windows-msvc",
+      tauriTarget: null,
+      rustTargets: [],
+      updaterArtifact: "installer",
+      updaterKeys: ["windows-aarch64"],
     },
     {
       id: "linux-x86_64",
@@ -249,6 +261,11 @@ export const TARGETS = Object.freeze(
       bundle: "appimage",
       ext: ".AppImage",
       rustTriple: "x86_64-unknown-linux-gnu",
+      hostTriple: "x86_64-unknown-linux-gnu",
+      tauriTarget: null,
+      rustTargets: [],
+      updaterArtifact: "installer",
+      updaterKeys: ["linux-x86_64"],
     },
     {
       id: "linux-aarch64",
@@ -258,6 +275,25 @@ export const TARGETS = Object.freeze(
       bundle: "appimage",
       ext: ".AppImage",
       rustTriple: "aarch64-unknown-linux-gnu",
+      hostTriple: "aarch64-unknown-linux-gnu",
+      tauriTarget: null,
+      rustTargets: [],
+      updaterArtifact: "installer",
+      updaterKeys: ["linux-aarch64"],
+    },
+    {
+      id: "macos-universal",
+      os: "macos",
+      arch: "universal",
+      runner: "macos-latest",
+      bundle: "app,dmg",
+      ext: ".dmg",
+      rustTriple: "aarch64-apple-darwin",
+      hostTriple: "aarch64-apple-darwin",
+      tauriTarget: "universal-apple-darwin",
+      rustTargets: ["aarch64-apple-darwin", "x86_64-apple-darwin"],
+      updaterArtifact: ".app.tar.gz",
+      updaterKeys: ["darwin-aarch64", "darwin-x86_64"],
     },
   ]).map((t) => Object.freeze(t)),
 );
@@ -284,13 +320,81 @@ export function assetName(targetId, version) {
 }
 
 /**
+ * Asset name of the updater artifact for a target (the installer itself, or the
+ * macOS `.app.tar.gz`).
+ * @param {Target} t
+ * @param {string} version
+ * @returns {string}
+ */
+function updaterAssetName(t, version) {
+  return t.updaterArtifact === "installer"
+    ? assetName(t.id, version)
+    : `Shir_${version}_${t.os}_${t.arch}${t.updaterArtifact}`;
+}
+
+/**
+ * Files whose checksums are published: every installer plus any extra updater tarball.
+ * @param {string} version
+ * @returns {string[]}
+ */
+export function checksummedAssets(version) {
+  assertVersion(version);
+  const out = TARGETS.map((t) => assetName(t.id, version));
+  for (const t of TARGETS) {
+    if (t.updaterArtifact !== "installer")
+      out.push(updaterAssetName(t, version));
+  }
+  return out;
+}
+
+/**
+ * Exact sorted list of release files.
+ * @param {string} version
+ * @returns {string[]}
+ */
+export function releaseAssets(version) {
+  const files = checksummedAssets(version);
+  const sigs = TARGETS.map((t) => `${updaterAssetName(t, version)}.sig`);
+  return [...files, ...sigs, "latest.json", "SHA256SUMS.txt"].sort();
+}
+
+/**
+ * Updater manifest (latest.json) as an object.
+ * @param {{ version: string, tag: string, pubDate: string,
+ *   readSig: (file: string) => string }} args
+ */
+export function updaterManifest({ version, tag, pubDate, readSig }) {
+  assertVersion(version);
+  /** @type {Record<string, { url: string, signature: string }>} */
+  const platforms = {};
+  for (const t of TARGETS) {
+    const asset = updaterAssetName(t, version);
+    const sigFile = `${asset}.sig`;
+    const signature = String(readSig(sigFile) ?? "").trim();
+    if (signature === "") throw new Error(`missing signature ${sigFile}`);
+    for (const key of t.updaterKeys) {
+      platforms[key] = {
+        url: `https://github.com/kdcllc/shir/releases/download/${tag}/${asset}`,
+        signature,
+      };
+    }
+  }
+  return {
+    version,
+    notes: `See the release notes at https://github.com/kdcllc/shir/releases/tag/${tag}`,
+    pub_date: pubDate,
+    platforms,
+  };
+}
+
+/**
  * @param {string} version
  * @param {string} sums contents of SHA256SUMS.txt
  * @returns {string}
  */
 export function installNotes(version, sums) {
   assertVersion(version);
-  const names = TARGETS.map((t) => assetName(t.id, version));
+  const names = checksummedAssets(version);
   const listed = String(sums)
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -302,14 +406,16 @@ export function installNotes(version, sums) {
     names.every((n) => listed.includes(n));
   if (!ok) {
     throw new Error(
-      `SHA256SUMS.txt must list exactly the four assets for ${version}`,
+      `SHA256SUMS.txt must list exactly the installers and the macOS updater tarball for ${version}`,
     );
   }
-  const [winX64, winArm, linX64, linArm] = names;
+  const [winX64, winArm, linX64, linArm, mac] = names;
   const body = [
     "## Install",
     "",
-    "Pick the download that matches your CPU: x64 (Intel/AMD 64-bit) or arm64/aarch64 (ARM 64-bit).",
+    "Pick the download that matches your system: x64 (Intel/AMD 64-bit), arm64/aarch64 (ARM 64-bit) or the universal macOS build.",
+    "",
+    "Already running Shir 0.2.0 or later? Updates install from inside the app (About dialog). Installs older than 0.2.0 must download this release once; after that, updates install from the app.",
     "",
     "| Platform | Architecture | Download |",
     "| --- | --- | --- |",
@@ -317,11 +423,18 @@ export function installNotes(version, sums) {
     `| Windows | arm64 | \`${winArm}\` |`,
     `| Linux | x86_64 | \`${linX64}\` |`,
     `| Linux | aarch64 | \`${linArm}\` |`,
+    `| macOS | universal (Intel + Apple silicon) | \`${mac}\` |`,
     "",
     "### Windows",
     "",
-    "Run the `setup.exe` installer. The installers are unsigned, so SmartScreen shows",
+    "Run the `setup.exe` installer. Unless the release is code-signed, SmartScreen shows",
     '"Windows protected your PC": click **More info**, then **Run anyway**.',
+    "",
+    "### macOS",
+    "",
+    "Open the `.dmg` and drag Shir to Applications. The app is unsigned unless the release",
+    "was built with an Apple certificate: right-click the app and choose **Open**, or run",
+    "`xattr -dr com.apple.quarantine /Applications/Shir.app`.",
     "",
     "### Linux",
     "",
@@ -342,11 +455,19 @@ export function installNotes(version, sums) {
     "sha256sum -c --ignore-missing SHA256SUMS.txt",
     "```",
     "",
+    "macOS:",
+    "",
+    "```sh",
+    "shasum -a 256 -c SHA256SUMS.txt --ignore-missing",
+    "```",
+    "",
     "Windows (PowerShell):",
     "",
     "```powershell",
     `Get-FileHash .\\${winX64} -Algorithm SHA256`,
     "```",
+    "",
+    "If `SHA256SUMS.txt.asc` is attached: `gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt`",
     "",
     "## SHA256 checksums",
     "",
@@ -360,39 +481,65 @@ export function installNotes(version, sums) {
 
 /**
  * @param {string} version
+ * @param {{ windowsThumbprint?: string, macosAdhoc?: boolean }} [opts]
  * @returns {string}
  */
-export function versionConfig(version) {
+export function versionConfig(version, opts = {}) {
   assertVersion(version);
-  return JSON.stringify({ version });
+  /** @type {Record<string, unknown>} */
+  const bundle = { createUpdaterArtifacts: true };
+  if (opts.windowsThumbprint) {
+    bundle.windows = {
+      certificateThumbprint: opts.windowsThumbprint,
+      digestAlgorithm: "sha256",
+      timestampUrl: "http://timestamp.digicert.com",
+    };
+  }
+  if (opts.macosAdhoc) bundle.macOS = { signingIdentity: "-" };
+  return JSON.stringify({ version, bundle });
 }
 
 // ---------------------------------------------------------------- CLI
 
+/** Flags that take no value. */
+const SWITCHES = new Set(["--macos-adhoc"]);
+
+/** @typedef {((name: string) => string) & { opt: (name: string) => string | undefined }} FlagGetter */
+
 /**
  * @param {string[]} args
  * @param {string[]} required
- * @returns {(name: string) => string} flag getter (all required flags checked)
+ * @returns {FlagGetter} flag getter (all required flags checked)
  */
 function parseFlags(args, required) {
   /** @type {Record<string, string>} */
   const flags = {};
-  for (let i = 0; i < args.length; i += 2) {
+  for (let i = 0; i < args.length; i += 1) {
     const k = args[i];
-    const v = args[i + 1];
-    if (!k || !k.startsWith("--") || v === undefined) {
+    if (!k || !k.startsWith("--")) {
       throw new Error(`bad arguments near ${k ?? "(end)"}`);
     }
+    if (SWITCHES.has(k)) {
+      flags[k.slice(2)] = "";
+      continue;
+    }
+    const v = args[i + 1];
+    if (v === undefined) throw new Error(`bad arguments near ${k}`);
     flags[k.slice(2)] = v;
+    i += 1;
   }
   for (const r of required) {
     if (flags[r] === undefined) throw new Error(`missing flag --${r}`);
   }
-  return (name) => {
-    const v = flags[name];
-    if (v === undefined) throw new Error(`missing flag --${name}`);
-    return v;
-  };
+  const get = /** @type {FlagGetter} */ (
+    (name) => {
+      const v = flags[name];
+      if (v === undefined) throw new Error(`missing flag --${name}`);
+      return v;
+    }
+  );
+  get.opt = (name) => flags[name];
+  return get;
 }
 
 /**
@@ -486,8 +633,34 @@ function run(argv) {
       return cmdPlan(rest);
     case "version-config": {
       const f = parseFlags(rest, ["version", "out"]);
-      writeFileSync(f("out"), versionConfig(f("version")));
+      writeFileSync(
+        f("out"),
+        versionConfig(f("version"), {
+          windowsThumbprint: f.opt("windows-thumbprint"),
+          macosAdhoc: f.opt("macos-adhoc") !== undefined,
+        }),
+      );
       return "";
+    }
+    case "assets": {
+      const f = parseFlags(rest, ["version"]);
+      return `${releaseAssets(f("version")).join("\n")}\n`;
+    }
+    case "updater-manifest": {
+      const f = parseFlags(rest, ["version", "dir", "tag", "pub-date"]);
+      const manifest = updaterManifest({
+        version: f("version"),
+        tag: f("tag"),
+        pubDate: f("pub-date"),
+        readSig: (file) => {
+          try {
+            return readFileSync(path.join(f("dir"), file), "utf8");
+          } catch {
+            return "";
+          }
+        },
+      });
+      return `${JSON.stringify(manifest, null, 2)}\n`;
     }
     case "notes": {
       const f = parseFlags(rest, ["version", "sums-file"]);

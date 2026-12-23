@@ -1,0 +1,24 @@
+.figure {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  direction: ltr;
+  unicode-bidi: isolate;
+  color: inherit;
+}
+
+.draw {
+  inline-size: 100%;
+}
+
+.draw svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.caption {
+  font-size: 0.875rem;
+  text-align: center;
+}

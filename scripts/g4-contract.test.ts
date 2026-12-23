@@ -262,6 +262,8 @@ function capabilityPermissions(json: string): string[] {
 const expectedPermissions = (): string[] => [
   "core:default",
   "dialog:allow-open",
+  "updater:default",
+  "process:allow-restart",
   ...SNAKE.map(kebab),
 ];
 
@@ -275,6 +277,17 @@ describe("(d) build.rs and capability", () => {
 
   it("capability holds allow-<kebab> for each, dialog:allow-open and core:default only", () => {
     expect(sorted(capabilityPermissions(cap))).toEqual(
+      sorted(expectedPermissions()),
+    );
+  });
+
+  it("negative: an extra updater:allow-install permission is detected", () => {
+    const mutated = cap.replace(
+      '"updater:default",',
+      '"updater:default",\n"updater:allow-install",',
+    );
+    expect(mutated).not.toBe(cap);
+    expect(sorted(capabilityPermissions(mutated))).not.toEqual(
       sorted(expectedPermissions()),
     );
   });

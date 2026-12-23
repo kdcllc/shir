@@ -17,7 +17,8 @@
     "@fontsource/jetbrains-mono": "catalog:",
     "@fontsource/noto-sans-hebrew": "catalog:",
     "@fontsource/noto-serif-hebrew": "catalog:",
-    "chord-core": "workspace:*"
+    "chord-core": "workspace:*",
+    "svguitar": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:",

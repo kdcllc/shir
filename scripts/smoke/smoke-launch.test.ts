@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -214,6 +221,78 @@ function cases(run: Runner): void {
 
 describe.skipIf(isWin)("smoke-launch.sh", () => {
   cases(runBash);
+});
+
+// A PATH holding only the tools the script and its stubs need, never timeout or
+// gtimeout, so the perl alarm fallback is exercised.
+function noTimeoutPath(): string | null {
+  const bin = join(dir, "notimeout-bin");
+  mkdirSync(bin, { recursive: true });
+  for (const tool of [
+    "bash",
+    "sh",
+    "env",
+    "mktemp",
+    "rm",
+    "tr",
+    "grep",
+    "tail",
+    "head",
+    "sleep",
+    "perl",
+    "cat",
+  ]) {
+    const found = spawnSync("bash", ["-c", `command -v ${tool}`])
+      .stdout.toString()
+      .trim();
+    if (found === "") return null;
+    try {
+      symlinkSync(found, join(bin, tool));
+    } catch {
+      /* already linked */
+    }
+  }
+  return bin;
+}
+
+describe.skipIf(isWin)("smoke-launch.sh without GNU timeout", () => {
+  const run = (binary: string, sec?: number): Result => {
+    const start = Date.now();
+    const bin = noTimeoutPath();
+    if (bin === null) throw new Error("required tools missing");
+    const env: NodeJS.ProcessEnv = { ...process.env, PATH: bin };
+    if (sec !== undefined) env.SMOKE_TIMEOUT = String(sec);
+    return finish(
+      start,
+      spawnSync(join(bin, "bash"), [shScript, binary], {
+        env,
+        timeout: 30_000,
+      }),
+    );
+  };
+  it("passes a ready stub via the perl fallback", () => {
+    const bin = noTimeoutPath() ?? "/nonexistent";
+    const probe = spawnSync(
+      join(bin, "bash"),
+      ["-c", "command -v timeout || command -v gtimeout"],
+      { env: { PATH: bin } },
+    );
+    expect(probe.status).not.toBe(0);
+    const r = run(stub("ready"));
+    expect(r.status).toBe(0);
+    expect(r.out).toContain("smoke: PASS");
+  }, 20_000);
+  it("reports a hung stub as timeout and kills it", () => {
+    const r = run(stub("sleep"), 2);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("smoke: FAIL - timeout");
+    expect(r.ms).toBeLessThan(10_000);
+    expect(sleeperAlive()).toBe(false);
+  }, 20_000);
+  it("keeps the exit-code and marker semantics", () => {
+    expect(run(stub("exit3")).out).toContain("exit 3");
+    expect(run(stub("nomarker")).out).toContain("no SHIR_READY marker");
+  }, 20_000);
 });
 
 describe.skipIf(!pwshAvailable)("smoke-launch.ps1", () => {

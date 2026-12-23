@@ -1,0 +1,28 @@
+.root {
+  margin-block-end: 1rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.heading {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+/* The strip follows the interface direction (first chord at the inline start);
+   each diagram and caption stays dir="ltr" inside it. */
+.body [data-diagram-strip] {
+  direction: inherit;
+  unicode-bidi: normal;
+}
+
+@media print {
+  .root {
+    display: none !important;
+  }
+}

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   AI_REPLY_FIXTURE_NAMES,
   ALL_FIXTURE_NAMES,
+  DIAGRAM_FIXTURE_NAMES,
   DOC_FIXTURE_NAMES,
   DOC_FORMATS,
   EDIT_CASES_PATH,
@@ -12,6 +13,8 @@ import {
   FIXTURE_NAMES,
   ROUNDTRIP_FIXTURE_NAMES,
   canonicalPath,
+  diagramFixturePath,
+  diagramGoldenPath,
   docFixturePath,
   fixturePath,
   goldenPath,
@@ -24,6 +27,8 @@ import {
   readAiReplyExpected,
   readCanonical,
   readDiagnostics,
+  readDiagramFixture,
+  readDiagramGolden,
   readDocAnchors,
   readDocExpected,
   readDocPdfLines,
@@ -124,6 +129,7 @@ describe("fixture files", () => {
       ...ALL_FIXTURE_NAMES.flatMap((n) => [`${n}.cho`, `${n}.golden.json`]),
       "aliases_input.canonical.cho",
       "malformed_input.diagnostics.json",
+      "diagram",
     ].sort();
     expect(readdirSync(dir).sort()).toEqual(expected);
   });
@@ -821,5 +827,52 @@ describe("AI reply fixtures", () => {
     const bad = "nope" as AiReplyFixtureName;
     expect(() => readAiReply(bad)).toThrow(TypeError);
     expect(() => readAiReplyExpected(bad)).toThrow(TypeError);
+  });
+});
+
+describe("diagram fixtures", () => {
+  it("freezes the names and keeps them out of ALL_FIXTURE_NAMES", () => {
+    expect([...DIAGRAM_FIXTURE_NAMES]).toEqual([
+      "diagram_chords_he",
+      "diagram_chords_mixed",
+    ]);
+    for (const n of DIAGRAM_FIXTURE_NAMES) {
+      expect((ALL_FIXTURE_NAMES as readonly string[]).includes(n)).toBe(false);
+    }
+  });
+  it("diagram/ holds exactly the four files", () => {
+    const dir = dirname(diagramFixturePath("diagram_chords_he"));
+    expect(readdirSync(dir).sort()).toEqual([
+      "diagram_chords_he.cho",
+      "diagram_chords_he.golden.json",
+      "diagram_chords_mixed.cho",
+      "diagram_chords_mixed.golden.json",
+    ]);
+  });
+  it.each([...DIAGRAM_FIXTURE_NAMES])("%s: absolute paths and readers", (n) => {
+    const f = diagramFixturePath(n);
+    const g = diagramGoldenPath(n);
+    expect(isAbsolute(f)).toBe(true);
+    expect(isAbsolute(g)).toBe(true);
+    expect(f.replaceAll("\\", "/").endsWith(`fixtures/diagram/${n}.cho`)).toBe(
+      true,
+    );
+    expect(
+      g.replaceAll("\\", "/").endsWith(`fixtures/diagram/${n}.golden.json`),
+    ).toBe(true);
+    expect(readDiagramFixture(n)).toBe(readFileSync(f, "utf8"));
+    expect(readDiagramFixture(n).split("\n")[0]).toBe(`# ${CC0_LINE}`);
+    expect(readDiagramGolden(n)).toEqual(
+      JSON.parse(readFileSync(g, "utf8")) as unknown,
+    );
+    expectUtf8NoCr(f);
+    expectUtf8NoCr(g);
+  });
+  it("rejects unknown names", () => {
+    const bad = "he_plain" as never;
+    expect(() => diagramFixturePath(bad)).toThrow(TypeError);
+    expect(() => diagramGoldenPath(bad)).toThrow(TypeError);
+    expect(() => readDiagramFixture(bad)).toThrow(TypeError);
+    expect(() => readDiagramGolden(bad)).toThrow(TypeError);
   });
 });

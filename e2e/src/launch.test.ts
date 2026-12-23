@@ -39,6 +39,13 @@ describe("buildLaunchEnv", () => {
   });
 });
 
+describe("buildLaunchEnv update guard", () => {
+  it("disables the update check for every launch", () => {
+    const env = buildLaunchEnv(profileAt("/tmp/p"), LANGS.en);
+    expect(env["SHIR_NO_UPDATE_CHECK"]).toBe("1");
+  });
+});
+
 describe("renderWrapper", () => {
   it("exports the environment and execs the binary, forwarding arguments", () => {
     const script = renderWrapper("/opt/shir/bin/shir", {

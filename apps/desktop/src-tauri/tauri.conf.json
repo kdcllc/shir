@@ -34,5 +34,14 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM5Q0M3MDU1MEUyRTgzRDMKUldUVGd5NE9WWERNT1lHS3hLMU1UK2NqL01xQjRmQUNvZzZ2MVhWMGdZS3dGRlVWYTdZUEhENmMK",
+      "endpoints": [
+        "https://github.com/kdcllc/shir/releases/latest/download/latest.json"
+      ],
+      "windows": { "installMode": "passive" }
+    }
   }
 }

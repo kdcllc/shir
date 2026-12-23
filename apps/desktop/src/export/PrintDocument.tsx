@@ -1,5 +1,5 @@
-import type { ExportDocument } from "chord-core";
-import { SongView } from "chord-render";
+import { songChordDiagrams, type ExportDocument } from "chord-core";
+import { DiagramStrip, SongView } from "chord-render";
 import styles from "./PrintDocument.module.css";
 import { SongFacts } from "./SongFacts";
 import type { ExportLabels, ExportMeta } from "./types";
@@ -9,6 +9,10 @@ interface PrintDocumentProps {
   cover: boolean;
   labels: ExportLabels;
   meta: ExportMeta;
+  /** Render a print diagram strip per song (the viewer's strip is shown). */
+  diagrams?: boolean;
+  /** Caption for a chord without a diagram. */
+  diagramNone?: string | undefined;
 }
 
 /**
@@ -20,6 +24,8 @@ export function PrintDocument({
   cover,
   labels,
   meta,
+  diagrams = false,
+  diagramNone = "",
 }: PrintDocumentProps) {
   return (
     <div data-print-root="" dir={meta.dir} lang={meta.lang}>
@@ -59,6 +65,19 @@ export function PrintDocument({
               <SongFacts song={song} labels={labels} />
             </p>
           </header>
+          {diagrams && (
+            <DiagramStrip
+              variant="print"
+              entries={songChordDiagrams(song.model)}
+              labels={{
+                region: "",
+                noDiagram: diagramNone,
+                previousVoicing: "",
+                nextVoicing: "",
+                voicingOf: () => "",
+              }}
+            />
+          )}
           <SongView song={song.model} />
         </section>
       ))}

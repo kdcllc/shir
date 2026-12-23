@@ -54,6 +54,10 @@ export async function printExport(
     labels: ExportLabels;
     meta: ExportMeta;
     mode: "print" | "pdf";
+    /** True when the viewer's strip is shown: each song gets a print diagram strip. */
+    diagrams: boolean;
+    /** Caption for a chord without a diagram in the print strip. */
+    diagramNone?: string;
   },
 ): Promise<void> {
   removeStale();
@@ -86,6 +90,8 @@ export async function printExport(
         cover: opts.cover,
         labels: opts.labels,
         meta: opts.meta,
+        diagrams: opts.diagrams,
+        diagramNone: opts.diagramNone,
       }),
     );
   });

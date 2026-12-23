@@ -14,13 +14,28 @@ limit="${SMOKE_TIMEOUT:-120}"
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 
+# GNU timeout, else Homebrew's gtimeout (macOS), else a portable perl alarm that
+# kills the binary with SIGALRM (exit 142), which is mapped to the timeout reason.
+fallback=0
+if command -v timeout >/dev/null 2>&1; then
+  runner=(timeout -k 5 "$limit")
+elif command -v gtimeout >/dev/null 2>&1; then
+  runner=(gtimeout -k 5 "$limit")
+elif command -v perl >/dev/null 2>&1; then
+  fallback=1
+  runner=(perl -e 'alarm shift; exec @ARGV' "$limit")
+else
+  echo "smoke: no timeout, gtimeout or perl available" >&2
+  exit 2
+fi
+
 start=$SECONDS
 rc=0
-SHIR_SMOKE=1 timeout -k 5 "$limit" "$binary" >"$log" 2>&1 || rc=$?
+SHIR_SMOKE=1 "${runner[@]}" "$binary" >"$log" 2>&1 || rc=$?
 elapsed=$((SECONDS - start))
 
 reason=""
-if [ "$rc" -eq 124 ] || { [ "$rc" -eq 137 ] && [ "$elapsed" -ge "$limit" ]; }; then
+if [ "$rc" -eq 124 ] || { [ "$fallback" -eq 1 ] && [ "$rc" -eq 142 ]; } || { [ "$rc" -eq 137 ] && [ "$elapsed" -ge "$limit" ]; }; then
   reason="timeout"
 elif [ "$rc" -ne 0 ]; then
   reason="exit $rc"

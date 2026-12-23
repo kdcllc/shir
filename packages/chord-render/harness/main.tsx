@@ -1,5 +1,5 @@
-import { parseSong } from "chord-core";
-import { SongView } from "chord-render";
+import { chordDiagram, parseSong, songChordDiagrams } from "chord-core";
+import { DiagramStrip, SongView } from "chord-render";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { EditingSong, type HarnessEdit } from "./EditingSong";
@@ -49,13 +49,40 @@ function mount() {
   const widthPx = Number.isFinite(width) && width > 0 ? width : 720;
   const model = parseSong(src).song;
   const editing = params.get("editing") === "1";
+  const diagrams = params.get("diagrams") === "1";
+  const entries = songChordDiagrams(model);
+  const stripLabels = {
+    region: "Chord diagrams",
+    noDiagram: "No diagram",
+    previousVoicing: "Previous voicing",
+    nextVoicing: "Next voicing",
+    voicingOf: (n: number, total: number) => `${n} of ${total}`,
+  };
+  const popover = {
+    lookup: (chord: string) => chordDiagram(chord),
+    labels: { noDiagram: "No diagram" },
+  };
 
   flushSync(() => {
     createRoot(host).render(
       <>
         <nav data-ui-chrome="">Shir harness chrome</nav>
         <main data-harness="" style={{ inlineSize: `${widthPx}px` }}>
-          {editing ? <EditingSong song={model} /> : <SongView song={model} />}
+          {diagrams ? (
+            <>
+              <DiagramStrip entries={entries} labels={stripLabels} />
+              <SongView song={model} chordPopover={popover} />
+              <DiagramStrip
+                entries={entries}
+                labels={stripLabels}
+                variant="print"
+              />
+            </>
+          ) : editing ? (
+            <EditingSong song={model} />
+          ) : (
+            <SongView song={model} />
+          )}
         </main>
       </>,
     );

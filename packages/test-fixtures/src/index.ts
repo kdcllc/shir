@@ -375,3 +375,48 @@ export function readAiReplyExpected(name: AiReplyFixtureName): string[] {
     readFileSync(aiFile(`${name}.expected.json`), "utf8"),
   ) as string[];
 }
+
+/**
+ * Chord-diagram fixtures (`diagram/`): chord families for the diagram lookup.
+ * Kept apart from {@link ALL_FIXTURE_NAMES} on purpose.
+ */
+export const DIAGRAM_FIXTURE_NAMES = [
+  "diagram_chords_he",
+  "diagram_chords_mixed",
+] as const;
+
+export type DiagramFixtureName = (typeof DIAGRAM_FIXTURE_NAMES)[number];
+
+function assertDiagramName(name: string): void {
+  if (!(DIAGRAM_FIXTURE_NAMES as readonly string[]).includes(name)) {
+    throw new TypeError(`Unknown diagram fixture name: ${String(name)}`);
+  }
+}
+
+/** Absolute path of `<package>/fixtures/diagram/<name>.cho`. */
+export function diagramFixturePath(name: DiagramFixtureName): string {
+  assertDiagramName(name);
+  return join(import.meta.dirname, "..", "fixtures", "diagram", `${name}.cho`);
+}
+
+/** Absolute path of `<package>/fixtures/diagram/<name>.golden.json`. */
+export function diagramGoldenPath(name: DiagramFixtureName): string {
+  assertDiagramName(name);
+  return join(
+    import.meta.dirname,
+    "..",
+    "fixtures",
+    "diagram",
+    `${name}.golden.json`,
+  );
+}
+
+/** UTF-8 source of a diagram fixture. */
+export function readDiagramFixture(name: DiagramFixtureName): string {
+  return readFileSync(diagramFixturePath(name), "utf8");
+}
+
+/** Parsed golden `SongModel` JSON of a diagram fixture. */
+export function readDiagramGolden(name: DiagramFixtureName): unknown {
+  return JSON.parse(readFileSync(diagramGoldenPath(name), "utf8")) as unknown;
+}

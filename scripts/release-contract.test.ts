@@ -332,11 +332,13 @@ function checkScriptDelegation(release: string): string[] {
 interface TargetLike {
   runner: string;
   bundle: string;
-  rustTriple: string;
+  hostTriple: string;
   os: string;
+  tauriTarget?: string | null;
+  rustTargets?: readonly string[];
 }
 
-/** 6. The four Phase 1 native targets (takes the script's TARGETS array). */
+/** 6. The five native targets (takes the script's TARGETS array). */
 function checkTargets(targets: readonly TargetLike[]): string[] {
   const p: string[] = [];
   const want: Record<string, { triple: string; bundle: string }> = {
@@ -356,8 +358,12 @@ function checkTargets(targets: readonly TargetLike[]): string[] {
       triple: "aarch64-unknown-linux-gnu",
       bundle: "appimage",
     },
+    "macos-latest": {
+      triple: "aarch64-apple-darwin",
+      bundle: "app,dmg",
+    },
   };
-  if (targets.length !== 4) p.push(`expected 4 targets, got ${targets.length}`);
+  if (targets.length !== 5) p.push(`expected 5 targets, got ${targets.length}`);
   const runners = targets.map((t) => t.runner).sort();
   if (runners.join(",") !== Object.keys(want).sort().join(",")) {
     p.push(`runners differ: ${runners.join(", ")}`);
@@ -365,16 +371,36 @@ function checkTargets(targets: readonly TargetLike[]): string[] {
   for (const t of targets) {
     const w = want[t.runner];
     if (!w) continue;
-    if (t.rustTriple !== w.triple) {
-      p.push(`${t.runner}: rustTriple ${t.rustTriple} != ${w.triple}`);
+    if (t.hostTriple !== w.triple) {
+      p.push(`${t.runner}: hostTriple ${t.hostTriple} != ${w.triple}`);
     }
     if (t.bundle !== w.bundle) {
       p.push(`${t.runner}: bundle ${t.bundle} != ${w.bundle}`);
     }
   }
   const bundles = [...new Set(targets.map((t) => t.bundle))].sort();
-  if (bundles.join(",") !== "appimage,nsis") {
-    p.push(`bundles must be {nsis, appimage}, got {${bundles.join(", ")}}`);
+  if (bundles.join(",") !== "app,dmg,appimage,nsis") {
+    p.push(
+      `bundles must be {nsis, appimage, app,dmg}, got {${bundles.join(", ")}}`,
+    );
+  }
+  const mac = targets.find((t) => t.os === "macos");
+  if (!mac) p.push("no macOS target");
+  else {
+    if (mac.tauriTarget !== "universal-apple-darwin") {
+      p.push("macOS target must build universal-apple-darwin");
+    }
+    if (
+      [...(mac.rustTargets ?? [])].sort().join(",") !==
+      "aarch64-apple-darwin,x86_64-apple-darwin"
+    ) {
+      p.push("macOS target must add both Apple rust targets");
+    }
+  }
+  for (const t of targets) {
+    if (t.os !== "macos" && t.tauriTarget != null) {
+      p.push(`${t.runner}: only macOS may pass --target`);
+    }
   }
   return p;
 }
@@ -389,23 +415,39 @@ function checkBuildSteps(release: string): string[] {
     (s) =>
       /rustc -vV/.test(s) &&
       /host:/.test(s) &&
-      /matrix\.target\.rustTriple/.test(s) &&
+      /matrix\.target\.hostTriple/.test(s) &&
       /exit 1/.test(s),
   );
   const tauri = steps.findIndex((s) => /pnpm tauri build\b/.test(s));
-  if (guard < 0) p.push("no step compares rustc -vV host with rustTriple");
+  if (guard < 0) p.push("no step compares rustc -vV host with hostTriple");
   if (tauri < 0) p.push("no `pnpm tauri build` step");
   if (guard >= 0 && tauri >= 0 && guard >= tauri) {
     p.push("architecture guard must come before the build step");
   }
-  const cmd = runCommands(steps[tauri] ?? "").find((c) =>
+  const buildText = steps[tauri] ?? "";
+  const cmds = runCommands(buildText).filter((c) =>
     /pnpm tauri build\b/.test(c),
   );
-  if (cmd) {
+  for (const cmd of cmds) {
     if (!/--bundles\s/.test(cmd)) p.push("build lacks --bundles");
     if (!/--config\s/.test(cmd)) p.push("build lacks --config");
     if (/--debug\b/.test(cmd)) p.push("build must not use --debug");
-    if (/--target\b/.test(cmd)) p.push("build must not use --target");
+    const stripped = cmd.replace(/--target "\$TAURI_TARGET"/g, "");
+    if (/--target\b/.test(stripped)) {
+      p.push('build may pass --target only as "$TAURI_TARGET"');
+    }
+  }
+  if (/--target\s+"\$TAURI_TARGET"/.test(buildText)) {
+    if (!/if \[ -n "\$TAURI_TARGET" \]/.test(buildText)) {
+      p.push("--target must be guarded by a non-empty TAURI_TARGET check");
+    }
+    if (
+      !/^\s+TAURI_TARGET:\s*\$\{\{\s*matrix\.target\.tauriTarget\s*\}\}\s*$/m.test(
+        buildText,
+      )
+    ) {
+      p.push("TAURI_TARGET must come from matrix.target.tauriTarget via env");
+    }
   }
   return p;
 }
@@ -525,6 +567,193 @@ function checkPnpmScripts(yaml: string): string[] {
     .map((pair) => `pnpm script does not resolve: ${pair}`);
 }
 
+/** The build job's steps as text. */
+const buildStepTexts = (release: string): string[] =>
+  stepsOf(jobs(release).get("build") ?? []).map((s) => s.join("\n"));
+
+/** 12. Secrets appear only as values inside a step-level `env:` map. */
+function checkSecretsInEnv(yaml: string): string[] {
+  const p: string[] = [];
+  const all = lines(yaml);
+  for (let i = 0; i < all.length; i++) {
+    const l = all[i] ?? "";
+    if (!/\bsecrets\./.test(l)) continue;
+    const n = indentOf(l);
+    let owner = "";
+    let ownerIndent = -1;
+    for (let j = i - 1; j >= 0; j--) {
+      const k = all[j] ?? "";
+      if (k.trim() === "" || indentOf(k) >= n) continue;
+      owner = k.trim();
+      ownerIndent = indentOf(k);
+      break;
+    }
+    if (owner !== "env:" || ownerIndent !== 8) {
+      p.push(`line ${i + 1}: secret used outside a step env: ${l.trim()}`);
+    }
+  }
+  return p;
+}
+
+/** 13. The build fails with ::error:: before building when the updater key is empty. */
+function checkSigningKey(release: string): string[] {
+  const p: string[] = [];
+  const steps = buildStepTexts(release);
+  const guard = steps.findIndex(
+    (s) =>
+      /-z "\$TAURI_SIGNING_PRIVATE_KEY"/.test(s) &&
+      /::error::/.test(s) &&
+      /exit 1/.test(s) &&
+      /TAURI_SIGNING_PRIVATE_KEY:\s*\$\{\{\s*secrets\.TAURI_SIGNING_PRIVATE_KEY\s*\}\}/.test(
+        s,
+      ),
+  );
+  const build = steps.findIndex((s) => /pnpm tauri build\b/.test(s));
+  if (guard < 0) p.push("no step fails with ::error:: on an empty signing key");
+  if (guard >= 0 && build >= 0 && guard >= build) {
+    p.push("the signing-key guard must come before the build");
+  }
+  const b = steps[build] ?? "";
+  for (const k of [
+    "TAURI_SIGNING_PRIVATE_KEY",
+    "TAURI_SIGNING_PRIVATE_KEY_PASSWORD",
+  ]) {
+    if (!new RegExp(`${k}:\\s*\\$\\{\\{\\s*secrets\\.${k}\\s*\\}\\}`).test(b)) {
+      p.push(`build step does not pass ${k} from secrets via env`);
+    }
+  }
+  return p;
+}
+
+/** 14. Windows PFX, Apple and GPG signing run only when their secrets exist. */
+function checkOptionalSigning(release: string): string[] {
+  const p: string[] = [];
+  const buildSteps = buildStepTexts(release);
+  const win = buildSteps.find((s) => /Cert:\\CurrentUser\\My/.test(s));
+  if (!win) p.push("no Windows certificate import step");
+  else {
+    if (!/shell:\s*pwsh/.test(win)) p.push("Windows cert step must use pwsh");
+    if (
+      !/\$env:WINDOWS_CERTIFICATE\s+-and\s+\$env:WINDOWS_CERTIFICATE_PASSWORD/.test(
+        win,
+      )
+    ) {
+      p.push(
+        "Windows cert import is not gated on both secrets being non-empty",
+      );
+    }
+    if (!/::warning::Windows installer is not code-signed/.test(win)) {
+      p.push("Windows cert step lacks the unsigned warning");
+    }
+    if (!/GITHUB_ENV/.test(win))
+      p.push("Windows thumbprint not written to GITHUB_ENV");
+    if (!/Remove-Item/.test(win)) p.push("Windows temp PFX is not removed");
+    if (!/if:\s*runner\.os == 'Windows'/.test(win))
+      p.push("Windows cert step is not Windows-only");
+  }
+  const build = buildSteps.find((s) => /pnpm tauri build\b/.test(s)) ?? "";
+  for (const k of [
+    "APPLE_CERTIFICATE",
+    "APPLE_CERTIFICATE_PASSWORD",
+    "APPLE_SIGNING_IDENTITY",
+    "APPLE_ID",
+    "APPLE_PASSWORD",
+    "APPLE_TEAM_ID",
+  ]) {
+    if (
+      !new RegExp(
+        `^\\s+${k}:\\s*\\$\\{\\{\\s*secrets\\.${k}\\s*\\}\\}`,
+        "m",
+      ).test(build)
+    ) {
+      p.push(`build step does not pass ${k} through env`);
+    }
+  }
+  if (
+    !/-z "\$APPLE_CERTIFICATE"/.test(build) ||
+    !/::warning::/.test(build) ||
+    !/--macos-adhoc/.test(build)
+  ) {
+    p.push("macOS ad-hoc fallback with ::warning:: is missing");
+  }
+  if (
+    !/-z "\$APPLE_CERTIFICATE"[\s\S]*?unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY/.test(
+      build,
+    )
+  ) {
+    p.push("ad-hoc path must unset the empty Apple certificate variables");
+  }
+  if (
+    !/-z "\$APPLE_ID"[\s\S]*?-z "\$APPLE_PASSWORD"[\s\S]*?-z "\$APPLE_TEAM_ID"[\s\S]*?unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID/.test(
+      build,
+    )
+  ) {
+    p.push("notarization variables must be unset when any of them is empty");
+  }
+  const publish = stepsOf(jobs(release).get("publish") ?? []).map((s) =>
+    s.join("\n"),
+  );
+  const gpg = publish.find((s) => /GPG_PRIVATE_KEY/.test(s));
+  if (!gpg) p.push("no GPG signing step");
+  else {
+    if (!/\[ -n "\$GPG_PRIVATE_KEY" \]/.test(gpg))
+      p.push("GPG signing is not gated on a non-empty key");
+    if (!/::warning::/.test(gpg)) p.push("GPG step lacks the unsigned warning");
+    if (
+      !/--armor --detach-sign/.test(gpg) ||
+      !/SHA256SUMS\.txt\.asc/.test(gpg)
+    ) {
+      p.push("GPG step does not write an armored detached SHA256SUMS.txt.asc");
+    }
+  }
+  return p;
+}
+
+/** 15. latest.json and the .sig files are produced, verified and uploaded. */
+function checkUpdaterUploads(release: string): string[] {
+  const p: string[] = [];
+  const cmds = runCommands(release);
+  const create = cmds.find((c) => /\bgh release create\b/.test(c)) ?? "";
+  if (!/\blatest\.json\b/.test(create)) p.push("latest.json is not uploaded");
+  if (!/"\$(\{assets\[@\]\}|assets)"/.test(create)) {
+    p.push(
+      "gh release create does not upload the asset array (installers and .sig files)",
+    );
+  }
+  if (!cmds.some((c) => /assets=\(Shir_"\$VERSION"_\*\)/.test(c))) {
+    p.push("asset glob must cover every Shir_<version>_* file, including .sig");
+  }
+  const manifest = cmds.find((c) =>
+    /release-plan\.mjs\s+updater-manifest\b/.test(c),
+  );
+  if (!manifest) p.push("no `updater-manifest` invocation");
+  else {
+    if (
+      !/--pub-date\s+"\$pub_date"/.test(manifest) ||
+      !/>\s*release-assets\/latest\.json/.test(manifest)
+    ) {
+      p.push(
+        "updater-manifest must write release-assets/latest.json with --pub-date",
+      );
+    }
+  }
+  if (
+    !cmds.some((c) => /pub_date="\$\(date -u \+%Y-%m-%dT%H:%M:%SZ\)"/.test(c))
+  ) {
+    p.push("pub_date must come from `date -u +%Y-%m-%dT%H:%M:%SZ`");
+  }
+  if (!cmds.some((c) => /release-plan\.mjs\s+assets\s+--version/.test(c))) {
+    p.push("publish does not verify the downloaded set against `assets`");
+  }
+  const collect =
+    buildStepTexts(release).find((s) => /name:\s*Collect asset/.test(s)) ?? "";
+  for (const needle of [".sig", "nsis)", "appimage)", ".dmg", ".app.tar.gz"]) {
+    if (!collect.includes(needle))
+      p.push(`Collect asset does not handle ${needle}`);
+  }
+  return p;
+}
+
 /** ci.yml: the debug-bundle upload stays, skipped only on pull requests. */
 function checkCiDebugBundle(ci: string): string[] {
   const step = allSteps(ci).find((s) =>
@@ -540,6 +769,36 @@ function checkCiDebugBundle(ci: string): string[] {
   if (!/uses:\s*actions\/upload-artifact@/.test(step.text)) {
     p.push("Upload debug bundles does not use actions/upload-artifact");
   }
+  return p;
+}
+
+/** ci.yml: macOS matrix entry plus a launch smoke without xvfb. */
+function checkCiMacos(ci: string): string[] {
+  const p: string[] = [];
+  const os = /^\s+os:\s*\[(.*)\]\s*$/m.exec(ci)?.[1] ?? "";
+  if (
+    !os
+      .split(",")
+      .map((x) => x.trim())
+      .includes("macos-latest")
+  ) {
+    p.push("ci matrix lacks macos-latest");
+  }
+  const step = allSteps(ci).find((s) =>
+    /name:\s*Launch smoke \(macOS\)/.test(s.text),
+  );
+  if (!step) return [...p, "no `Launch smoke (macOS)` step"];
+  if (!/^\s*if:\s*runner\.os == 'macOS'\s*$/m.test(step.text)) {
+    p.push("macOS smoke is not macOS-only");
+  }
+  if (
+    !/run:\s*scripts\/smoke\/smoke-launch\.sh apps\/desktop\/src-tauri\/target\/debug\/shir\s*$/m.test(
+      step.text,
+    )
+  ) {
+    p.push("macOS smoke must run smoke-launch.sh on the debug binary");
+  }
+  if (/xvfb/.test(step.text)) p.push("macOS smoke must not use xvfb");
   return p;
 }
 
@@ -605,21 +864,70 @@ jobs:
           persist-credentials: false
       - name: Assert host architecture
         env:
-          EXPECTED_TRIPLE: @{{ matrix.target.rustTriple }}
+          EXPECTED_TRIPLE: @{{ matrix.target.hostTriple }}
         run: |
           host="$(rustc -vV | sed -n 's/^host: //p')"
           if [ "$host" != "$EXPECTED_TRIPLE" ]; then
             exit 1
           fi
+      - name: Require updater signing key
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: @{{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set"
+            exit 1
+          fi
+      - name: Import Windows code-signing certificate
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: @{{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: @{{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if ($env:WINDOWS_CERTIFICATE -and $env:WINDOWS_CERTIFICATE_PASSWORD) {
+            Import-PfxCertificate -FilePath p.pfx -CertStoreLocation Cert:\CurrentUser\My
+            "T=1" | Out-File -FilePath $env:GITHUB_ENV -Append
+            Remove-Item p.pfx
+          } else {
+            Write-Host '::warning::Windows installer is not code-signed (WINDOWS_CERTIFICATE not set)'
+          }
       - name: Build bundle
         env:
           VERSION: @{{ needs.plan.outputs.version }}
+          TAURI_TARGET: @{{ matrix.target.tauriTarget }}
+          TAURI_SIGNING_PRIVATE_KEY: @{{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: @{{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: @{{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: @{{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: @{{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: @{{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: @{{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: @{{ secrets.APPLE_TEAM_ID }}
         run: |
-          node scripts/release/release-plan.mjs version-config --version "$VERSION" --out v.json
-          pnpm tauri build --bundles "$BUNDLE" --config v.json
+          flags=""
+          if [ "$RUNNER_OS" = "macOS" ] && [ -z "$APPLE_CERTIFICATE" ]; then
+            echo "::warning::macOS app is not code-signed"
+            flags="--macos-adhoc"
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY
+          fi
+          if [ -z "$APPLE_ID" ] || [ -z "$APPLE_PASSWORD" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+          fi
+          node scripts/release/release-plan.mjs version-config --version "$VERSION" --out v.json $flags
+          if [ -n "$TAURI_TARGET" ]; then
+            pnpm tauri build --bundles "$BUNDLE" --config v.json --target "$TAURI_TARGET"
+          else
+            pnpm tauri build --bundles "$BUNDLE" --config v.json
+          fi
       - name: Collect asset
         run: |
           asset="$(node scripts/release/release-plan.mjs asset-name --target "$T" --version "$V")"
+          case "$BUNDLE" in
+            nsis) cp "$src" "dist/$asset" && cp "$src.sig" "dist/$asset.sig" ;;
+            appimage) cp "$src" "dist/$asset" ;;
+            app,dmg) cp "$dmg.dmg" "dist/$asset" && cp x.app.tar.gz y ;;
+          esac
   publish:
     needs: [plan, build]
     if: needs.plan.outputs.release == 'true'
@@ -631,11 +939,24 @@ jobs:
           persist-credentials: false
       - name: Checksums
         run: |
+          node scripts/release/release-plan.mjs assets --version "$V" | sort > wanted.txt
           sha256sum a b > SHA256SUMS.txt
+          pub_date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          node scripts/release/release-plan.mjs updater-manifest --version "$V" --dir release-assets --tag "$TAG" --pub-date "$pub_date" > release-assets/latest.json
           node scripts/release/release-plan.mjs notes --version "$V" --sums-file SHA256SUMS.txt > notes.md
+      - name: Sign checksums with GPG
+        env:
+          GPG_PRIVATE_KEY: @{{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          if [ -n "$GPG_PRIVATE_KEY" ]; then
+            gpg --armor --detach-sign --output SHA256SUMS.txt.asc SHA256SUMS.txt
+          else
+            echo "::warning::SHA256SUMS.txt is not GPG-signed"
+          fi
       - name: Create release
         run: |
-          gh release create "$TAG" a SHA256SUMS.txt \
+          assets=(Shir_"$VERSION"_*)
+          gh release create "$TAG" "$assets" latest.json SHA256SUMS.txt $ASC \
             --target "$SHA" \
             --notes-file notes.md \
             --generate-notes \
@@ -855,26 +1176,30 @@ describe("release.yml contract", () => {
   ]);
 
   describe("6. TARGETS from release-plan.mjs", () => {
-    it("are exactly the four Phase 1 native targets", () => {
+    it("are exactly the five native targets", () => {
       expect(checkTargets(TARGETS)).toEqual([]);
       expect(
-        TARGETS.map((t) => `${t.runner}|${t.bundle}|${t.rustTriple}`).sort(),
+        TARGETS.map((t) => `${t.runner}|${t.bundle}|${t.hostTriple}`).sort(),
       ).toEqual(
         [
           "ubuntu-22.04|appimage|x86_64-unknown-linux-gnu",
           "ubuntu-22.04-arm|appimage|aarch64-unknown-linux-gnu",
           "windows-11-arm|nsis|aarch64-pc-windows-msvc",
           "windows-latest|nsis|x86_64-pc-windows-msvc",
+          "macos-latest|app,dmg|aarch64-apple-darwin",
         ].sort(),
       );
+      const mac = TARGETS.find((t) => t.os === "macos");
+      expect(mac?.tauriTarget).toBe("universal-apple-darwin");
     });
-    it("flags a missing target, a wrong triple and a wrong bundle (true positives)", () => {
+    it("flags a missing target, a wrong triple, bundle, runner and macOS entry (true positives)", () => {
       const list = TARGETS.map((t) => ({ ...t }));
       expect(checkTargets(list.slice(1)).length).toBeGreaterThan(0);
+      expect(checkTargets(list.slice(0, 4)).length).toBeGreaterThan(0);
       expect(
         checkTargets(
           list.map((t, i) =>
-            i === 0 ? { ...t, rustTriple: "x86_64-apple-darwin" } : t,
+            i === 0 ? { ...t, hostTriple: "x86_64-apple-darwin" } : t,
           ),
         ).length,
       ).toBeGreaterThan(0);
@@ -883,7 +1208,28 @@ describe("release.yml contract", () => {
       ).toBeGreaterThan(0);
       expect(
         checkTargets(
-          list.map((t, i) => (i === 0 ? { ...t, runner: "macos-latest" } : t)),
+          list.map((t, i) => (i === 0 ? { ...t, runner: "macos-13" } : t)),
+        ).length,
+      ).toBeGreaterThan(0);
+      expect(
+        checkTargets(
+          list.map((t) => (t.os === "macos" ? { ...t, tauriTarget: null } : t)),
+        ).length,
+      ).toBeGreaterThan(0);
+      expect(
+        checkTargets(
+          list.map((t, i) =>
+            i === 0 ? { ...t, tauriTarget: "x86_64-pc-windows-msvc" } : t,
+          ),
+        ).length,
+      ).toBeGreaterThan(0);
+      expect(
+        checkTargets(
+          list.map((t) =>
+            t.os === "macos"
+              ? { ...t, rustTargets: ["aarch64-apple-darwin"] }
+              : t,
+          ),
         ).length,
       ).toBeGreaterThan(0);
     });
@@ -893,7 +1239,7 @@ describe("release.yml contract", () => {
     ["a missing guard", "rustc -vV", "rustc --version"],
     [
       "a guard without the expected triple",
-      "matrix.target.rustTriple",
+      "matrix.target.hostTriple",
       "matrix.target.id",
     ],
     [
@@ -910,6 +1256,21 @@ describe("release.yml contract", () => {
       "--target on the build",
       '--bundles "$BUNDLE"',
       '--bundles "$BUNDLE" --target x',
+    ],
+    [
+      "--target from a literal instead of the TAURI_TARGET env",
+      '--target "$TAURI_TARGET"',
+      "--target universal-apple-darwin",
+    ],
+    [
+      "--target without the non-empty guard",
+      'if [ -n "$TAURI_TARGET" ]; then',
+      "if true; then",
+    ],
+    [
+      "TAURI_TARGET not from the matrix",
+      "TAURI_TARGET: @{{ matrix.target.tauriTarget }}",
+      "TAURI_TARGET: universal-apple-darwin",
     ],
     ["a build without --config", " --config v.json", ""],
     ["a build without --bundles", '--bundles "$BUNDLE" ', ""],
@@ -1015,7 +1376,11 @@ describe("release.yml contract", () => {
     ["a missing --generate-notes", "            --generate-notes \\\n", ""],
     ["a missing --latest", " \\\n            --latest", ""],
     ["a missing --notes-file", "            --notes-file notes.md \\\n", ""],
-    ["SHA256SUMS.txt not uploaded", "a SHA256SUMS.txt \\\n", "a \\\n"],
+    [
+      "SHA256SUMS.txt not uploaded",
+      "latest.json SHA256SUMS.txt $ASC",
+      "latest.json $ASC",
+    ],
     [
       "notes without checksums",
       "--sums-file SHA256SUMS.txt > notes.md",
@@ -1036,6 +1401,119 @@ describe("release.yml contract", () => {
       "persist-credentials: false\n      - name: Assert",
       "persist-credentials: true\n      - name: Assert",
     ],
+  ]);
+
+  describeCheck("12. secrets only inside step env maps", checkSecretsInEnv, [
+    [
+      "a secret in a run command",
+      'echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set"',
+      'echo "@{{ secrets.TAURI_SIGNING_PRIVATE_KEY }}"',
+    ],
+    [
+      "a secret in a with: input",
+      "      - name: Checksums\n",
+      "      - name: Checksums\n        with:\n          key: @{{ secrets.GPG_PRIVATE_KEY }}\n",
+    ],
+    [
+      "a secret in an if: condition",
+      "        if: runner.os == 'Windows'",
+      "        if: @{{ secrets.WINDOWS_CERTIFICATE != '' }}",
+    ],
+    [
+      "a secret in a job-level env",
+      "    permissions:\n      contents: read\n    strategy",
+      "    env:\n      K: @{{ secrets.TAURI_SIGNING_PRIVATE_KEY }}\n    permissions:\n      contents: read\n    strategy",
+    ],
+  ]);
+
+  describeCheck("13. empty updater key fails the build", checkSigningKey, [
+    [
+      "a guard that no longer tests the key",
+      '[ -z "$TAURI_SIGNING_PRIVATE_KEY" ]',
+      '[ -z "$OTHER" ]',
+    ],
+    [
+      "a guard that only warns",
+      "::error::TAURI_SIGNING",
+      "::warning::TAURI_SIGNING",
+    ],
+    [
+      "a missing key password in the build env",
+      "          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: @{{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}\n",
+      "",
+    ],
+    [
+      "a guard placed after the build",
+      "      - name: Require updater signing key",
+      "      - name: Build early\n        run: pnpm tauri build --bundles x --config y\n      - name: Require updater signing key",
+    ],
+  ]);
+
+  describeCheck(
+    "14. Windows, Apple and GPG signing are gated",
+    checkOptionalSigning,
+    [
+      [
+        "an ungated Windows import",
+        "$env:WINDOWS_CERTIFICATE -and $env:WINDOWS_CERTIFICATE_PASSWORD",
+        "$true",
+      ],
+      [
+        "a missing Windows warning",
+        "::warning::Windows installer is not code-signed",
+        "::info::Windows",
+      ],
+      ["a Windows PFX left on disk", "Remove-Item p.pfx", "Write-Host kept"],
+      [
+        "a Windows step on every OS",
+        "if: runner.os == 'Windows'",
+        "if: always()",
+      ],
+      [
+        "a missing Apple secret",
+        "          APPLE_TEAM_ID: @{{ secrets.APPLE_TEAM_ID }}\n",
+        "",
+      ],
+      [
+        "a missing certificate unset",
+        "unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY",
+        "true",
+      ],
+      [
+        "a missing notarization unset",
+        "unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID",
+        "true",
+      ],
+      ["no ad-hoc fallback", 'flags="--macos-adhoc"', 'flags=""'],
+      ["an ungated GPG step", '[ -n "$GPG_PRIVATE_KEY" ]', "true"],
+      [
+        "a missing GPG warning",
+        "::warning::SHA256SUMS.txt is not GPG-signed",
+        "::info::skip",
+      ],
+      ["a non-armored signature", "--armor --detach-sign", "--detach-sign"],
+    ],
+  );
+
+  describeCheck("15. latest.json and .sig files", checkUpdaterUploads, [
+    [
+      "latest.json not uploaded",
+      "latest.json SHA256SUMS.txt",
+      "SHA256SUMS.txt",
+    ],
+    ["no manifest generation", "updater-manifest", "other-command"],
+    ["a pub date that is not UTC ISO", "date -u +%Y-%m-%dT%H:%M:%SZ", "date"],
+    [
+      "no asset-set verification",
+      "release-plan.mjs assets --version",
+      "release-plan.mjs list --version",
+    ],
+    [
+      "a collect step that drops .sig files",
+      ' && cp "$src.sig" "dist/$asset.sig"',
+      "",
+    ],
+    ["a collect step without the dmg", ".dmg", ".img"],
   ]);
 
   describe("11. pnpm scripts resolve", () => {
@@ -1100,5 +1578,51 @@ describe("ci.yml debug-bundle upload", () => {
     expect(
       checkCiDebugBundle(mutate(GOOD_CI, from, to)).length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe("ci.yml macOS job", () => {
+  const ci = read(CI);
+  const GOOD_CI = [
+    "name: CI",
+    "jobs:",
+    "  build-test:",
+    "    strategy:",
+    "      matrix:",
+    "        os: [ubuntu-22.04, windows-latest, macos-latest]",
+    "    steps:",
+    "      - name: Launch smoke (macOS)",
+    "        if: runner.os == 'macOS'",
+    "        run: scripts/smoke/smoke-launch.sh apps/desktop/src-tauri/target/debug/shir",
+    "",
+  ].join("\n");
+
+  it("passes on the real file", () => {
+    expect(checkCiMacos(ci)).toEqual([]);
+  });
+  it("keeps Linux and Windows-only steps guarded", () => {
+    expect(ci).toMatch(
+      /Install Linux dependencies\n\s+if: runner\.os == 'Linux'/,
+    );
+    expect(ci).toMatch(
+      /Launch smoke \(Windows\)\n\s+if: runner\.os == 'Windows'/,
+    );
+  });
+  it("passes on the good sample (true negative)", () => {
+    expect(checkCiMacos(GOOD_CI)).toEqual([]);
+  });
+  it.each<Mutation>([
+    ["a matrix without macOS", ", macos-latest", ""],
+    ["a removed smoke step", "Launch smoke (macOS)", "Other step"],
+    ["an unguarded smoke", "        if: runner.os == 'macOS'\n", ""],
+    [
+      "a Windows-guarded smoke",
+      "runner.os == 'macOS'",
+      "runner.os == 'Windows'",
+    ],
+    ["xvfb on macOS", "run: scripts/smoke", "run: xvfb-run -a scripts/smoke"],
+    ["a different binary", "target/debug/shir", "target/release/shir"],
+  ])("flags %s (true positive)", (_n, from, to) => {
+    expect(checkCiMacos(mutate(GOOD_CI, from, to)).length).toBeGreaterThan(0);
   });
 });
