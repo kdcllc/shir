@@ -223,6 +223,20 @@ function install(): void {
               : args?.bytes,
         };
         return "/tmp/stub-export.docx";
+      case "plugin:app|version":
+        return "0.2.0-test";
+      case "plugin:updater|check": {
+        const next = w.__SHIR_UPDATE__;
+        if (next === "error") throw new Error("update check failed");
+        if (next === undefined || next === null) return null;
+        // The plugin's real IPC response: `{ rid, currentVersion, version, date, body, rawJson }`.
+        return {
+          rid: 1,
+          currentVersion: "0.2.0-test",
+          rawJson: {},
+          ...(next as Record<string, unknown>),
+        };
+      }
       default:
         return null;
     }
