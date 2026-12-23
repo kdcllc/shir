@@ -1,6 +1,8 @@
-import { render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { chordDiagram } from "chord-core";
 import type { SongLine, SongModel } from "chord-core";
 import { describe, expect, it } from "vitest";
+import type { ChordPopoverConfig } from "./ChordPopover";
 import { SongView } from "./SongView";
 
 const allKinds: SongModel = {
@@ -160,5 +162,71 @@ describe("SongView line kinds", () => {
     // @ts-expect-error a fake kind is not a SongLine
     const fake: SongLine = { kind: "nope" };
     expect(fake.kind).toBe("nope");
+  });
+});
+
+describe("SongView chordPopover", () => {
+  const song: SongModel = {
+    lines: [
+      {
+        kind: "lyric",
+        lyric: "ab cd",
+        chords: [
+          { index: 0, chord: "C" },
+          { index: 3, chord: "G" },
+        ],
+      },
+      { kind: "chords", chords: ["Am", "X9"] },
+    ],
+  };
+  const popover: ChordPopoverConfig = {
+    lookup: (c) => chordDiagram(c),
+    labels: { noDiagram: "none" },
+  };
+
+  it("leaves the DOM identical when absent", () => {
+    const a = render(<SongView song={song} />).container.innerHTML;
+    cleanup();
+    expect(a).not.toContain("tabindex");
+    expect(a).not.toContain("data-chord-popover");
+  });
+
+  it("makes chords focusable and opens/closes one popover", () => {
+    const { container } = render(
+      <SongView song={song} chordPopover={popover} />,
+    );
+    const chords = [...container.querySelectorAll<HTMLElement>("[data-chord]")];
+    expect(chords.every((c) => c.tabIndex === 0)).toBe(true);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.focus(chords[0]!);
+    const tip = screen.getByRole("tooltip");
+    expect(tip.querySelector("svg")).not.toBeNull();
+    expect(chords[0]).toHaveAttribute("aria-describedby", tip.id);
+    expect(chords[1]).not.toHaveAttribute("aria-describedby");
+    fireEvent.blur(chords[0]!);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.pointerEnter(chords[3]!);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("X9 none");
+    fireEvent.keyDown(chords[3]!, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.pointerEnter(chords[1]!);
+    fireEvent.pointerLeave(chords[1]!);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("does not change chord-box padding (B4) when a popover opens", () => {
+    const boxes = (root: HTMLElement) =>
+      [...root.querySelectorAll("[data-chord-box]")].map((b) =>
+        b.getAttribute("style"),
+      );
+    const plain = render(<SongView song={song} />);
+    const base = boxes(plain.container);
+    cleanup();
+    const { container } = render(
+      <SongView song={song} chordPopover={popover} />,
+    );
+    expect(boxes(container)).toEqual(base);
+    fireEvent.focus(container.querySelector("[data-chord]")!);
+    expect(boxes(container)).toEqual(base);
   });
 });

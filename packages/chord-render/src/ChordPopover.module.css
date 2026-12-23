@@ -1,0 +1,17 @@
+.popover {
+  position: absolute;
+  z-index: 10;
+  padding: 0.5rem;
+  border: 1px solid currentcolor;
+  border-radius: 0.375rem;
+  background: Canvas;
+  color: CanvasText;
+  direction: ltr;
+  unicode-bidi: isolate;
+  pointer-events: none;
+}
+
+.none {
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
