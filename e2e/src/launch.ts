@@ -33,6 +33,7 @@ export function buildLaunchEnv(
     LANG: lang,
     LC_ALL: lang,
     LANGUAGE: language,
+    SHIR_NO_UPDATE_CHECK: "1",
   };
 }
 
