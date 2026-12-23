@@ -291,6 +291,8 @@ describe("STACK.md consistency with pnpm and cargo", () => {
         "tauri",
         "tauri-build",
         "tauri-plugin-dialog",
+        "tauri-plugin-process",
+        "tauri-plugin-updater",
         "tauri-specta",
         "tempfile",
         "thiserror",

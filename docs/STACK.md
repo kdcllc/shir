@@ -53,8 +53,8 @@ JavaScript dependencies are pinned to exact versions in the `catalog:` of `pnpm-
 | TanStack Router                          | `@tanstack/react-router`        | 1.170.46                                 | npm       | planned         |
 | i18next                                  | `i18next`                       | 27.1.1                                   | npm       | installed (G8)  |
 | react-i18next                            | `react-i18next`                 | 18.0.1                                   | npm       | installed (G8)  |
-| SVGuitar                                 | `svguitar`                      | 2.10.1                                   | npm       | planned (G3)    |
-| Chord fingering data (HEAD commit)       | `tabsy-gr/chords-db`            | 43f8b4a7ba7b61b90bb48f8721ae918a4f421d64 | data      | planned (G3)    |
+| SVGuitar                                 | `svguitar`                      | 2.11.1                                   | npm       | installed (G13) |
+| Chord fingering data (HEAD commit)       | `tabsy-gr/chords-db`            | 43f8b4a7ba7b61b90bb48f8721ae918a4f421d64 | data      | installed (G13) |
 | SQLite bindings (bundled)                | `rusqlite`                      | 0.41.1                                   | crate     | installed (G4)  |
 | Migrations                               | `rusqlite_migration`            | 2.7.0                                    | crate     | installed (G4)  |
 | Migrations (not chosen in G4)            | `refinery`                      | 0.10.0                                   | crate     | not used (G4)   |
@@ -81,7 +81,10 @@ JavaScript dependencies are pinned to exact versions in the `catalog:` of `pnpm-
 | WDIO assertions (pinned for Node floor)  | `expect-webdriverio`            | 8.0.0                                    | npm       | installed (G8)  |
 | WDIO Tauri service                       | `@wdio/tauri-service`           | 1.5.1                                    | npm       | not used (G8)   |
 | Tauri WebDriver server (cargo install)   | `tauri-driver`                  | 2.1.0                                    | tool      | installed (G8)  |
-| Tauri updater plugin                     | `tauri-plugin-updater`          | 2.14.1                                   | crate     | planned         |
+| Tauri updater plugin                     | `tauri-plugin-updater`          | 2.14.1                                   | crate     | installed (G13) |
+| Tauri updater plugin (JS)                | `@tauri-apps/plugin-updater`    | 2.14.1                                   | npm       | installed (G13) |
+| Tauri process plugin                     | `tauri-plugin-process`          | 2.4.0                                    | crate     | installed (G13) |
+| Tauri process plugin (JS)                | `@tauri-apps/plugin-process`    | 2.4.0                                    | npm       | installed (G13) |
 | Noto Sans Hebrew                         | `@fontsource/noto-sans-hebrew`  | 5.3.0                                    | npm       | installed (G1)  |
 | Noto Serif Hebrew                        | `@fontsource/noto-serif-hebrew` | 5.3.0                                    | npm       | installed (G1)  |
 | Heebo                                    | `@fontsource/heebo`             | 5.3.0                                    | npm       | installed (G1)  |

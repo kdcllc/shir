@@ -23,6 +23,7 @@ const readManifest = (dir: string): Manifest =>
 
 const WORKSPACES: Record<string, string> = {
   "apps/desktop": "desktop",
+  "apps/site": "site",
   "packages/chord-core": "chord-core",
   "packages/chord-render": "chord-render",
   "packages/test-fixtures": "test-fixtures",
@@ -217,7 +218,7 @@ function resolvePair(pair: string): boolean {
 // ---------------------------------------------------------------------------
 
 describe("workspace packages", () => {
-  it("are exactly the five expected directories with the expected names", () => {
+  it("are exactly the six expected directories with the expected names", () => {
     const grouped = ["apps", "packages"].flatMap((group) =>
       readdirSync(abs(group), { withFileTypes: true })
         .filter(
