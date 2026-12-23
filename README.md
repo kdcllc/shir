@@ -1,13 +1,15 @@
 # Shir
 
-Shir is an offline-first Hebrew + English guitar chord manager for Ubuntu 22.04+ and
-Windows 10/11. It is a Tauri 2 + React 19 desktop app in a pnpm monorepo.
+Shir is an offline-first Hebrew + English guitar chord manager for Ubuntu 22.04+,
+Windows 10/11 and macOS (universal build). It is a Tauri 2 + React 19 desktop app in a pnpm
+monorepo. Project site: <https://kdcllc.github.io/shir/>.
 
 ## Download and install
 
 Installers are published on the **Releases** page of this GitHub repository. Pick the download
-that matches your CPU: x64 (Intel/AMD 64-bit) or arm64/aarch64 (ARM 64-bit). Each release lists
-these files, where `<version>` is the release version:
+that matches your CPU: x64 (Intel/AMD 64-bit) or arm64/aarch64 (ARM 64-bit); the macOS build is
+universal and runs on Intel and Apple silicon. Each release lists these files, where `<version>`
+is the release version:
 
 | Platform | Architecture | Download                                 |
 | -------- | ------------ | ---------------------------------------- |
@@ -15,15 +17,27 @@ these files, where `<version>` is the release version:
 | Windows  | arm64        | `Shir_<version>_windows_arm64-setup.exe` |
 | Linux    | x86_64       | `Shir_<version>_linux_x86_64.AppImage`   |
 | Linux    | aarch64      | `Shir_<version>_linux_aarch64.AppImage`  |
+| macOS    | universal    | `Shir_<version>_macos_universal.dmg`     |
 
-- **Windows** — run the `setup.exe` installer. The installers are unsigned, so SmartScreen shows
-  "Windows protected your PC": click **More info**, then **Run anyway**.
+- **Windows** — run the `setup.exe` installer. Unless the project's code-signing certificate is
+  configured (see [`docs/SIGNING.md`](docs/SIGNING.md)), the installers are unsigned, so SmartScreen
+  shows "Windows protected your PC": click **More info**, then **Run anyway**.
 - **Linux** — make the AppImage executable, then run it (`chmod +x Shir_<version>_linux_x86_64.AppImage`,
   then `./Shir_<version>_linux_x86_64.AppImage`). AppImages need FUSE 2 (`libfuse2`, or
   `libfuse2t64` on Ubuntu 24.04).
+- **macOS** — open the `.dmg` and drag Shir to Applications. Without Apple signing secrets the app
+  is ad-hoc signed, so on first launch right-click it and choose **Open**, or run
+  `xattr -dr com.apple.quarantine /Applications/Shir.app`.
 - **Verify your download** — each release also has `SHA256SUMS.txt`, and the release notes repeat
   the checksums. On Linux, run `sha256sum -c --ignore-missing SHA256SUMS.txt` next to the
-  download. On Windows, run `Get-FileHash .\<file> -Algorithm SHA256` in PowerShell and compare.
+  download. On macOS, run `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`. On Windows, run
+  `Get-FileHash .\<file> -Algorithm SHA256` in PowerShell and compare. When a release also has
+  `SHA256SUMS.txt.asc`, verify it with `gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt`; the public
+  key is `docs/release-signing-key.asc`, published once release signing is enabled
+  (`gpg --import docs/release-signing-key.asc`).
+- **Updates** — Shir 0.2.0 and later can update from inside the app: open the About dialog to check
+  for updates, and use its "Check for updates at startup" toggle to turn the automatic check off
+  (it is on by default). Installs older than 0.2.0 must download a release once.
 
 ## Prerequisites
 
@@ -70,9 +84,10 @@ Built-frontend Playwright print and accessibility checks of the desktop app run 
 
 ## Repository layout
 
-- `apps/desktop` — Tauri 2 + React 19 + Vite desktop app (Rust side in `apps/desktop/src-tauri`). The frontend is the desktop song viewer: a searchable SQLite library seeded on first run from the bundled `.cho` songs (`samples/` plus the test fixtures), with niqqud-insensitive search. When the database cannot be opened, the app falls back to a read-only bundled library. The viewer also has a transpose/capo view and a diagnostics panel, and, in database mode, a song editor with two tabs, Visual (the default: a song-details form and the song as editable rows of lyrics with chords, chord-only lines, comments and sections) and Source (the ChordPro text with live preview): New song, Edit, undo/redo, transpose, paste or convert chords-over-lyrics text, and Open files… to import `.cho`, `.chopro`, `.chordpro` and `.txt` files (RTL chord sheets go through an alignment review) and `.docx`, `.odt`, `.rtf` and text PDF documents (always reviewed in the editor before saving). Import with AI builds a prompt you copy into any chat AI and reads the pasted reply back as songs for review; the app makes no network call for it. Also in database mode, songs can be deleted from a list row, from the open song, or in bulk through select mode, always after an in-app confirmation. The interface is Hebrew or English: an `עב` / `EN` toggle in the sidebar heading switches it and mirrors the layout. In database mode the library has a sort order and a language filter, and each song row shows its key (when set) and a language badge. In database mode a Songs/Setlists switch in the sidebar opens setlists: named, ordered lists of songs, each entry with its own transpose and capo, which can be created, renamed, duplicated, deleted and reordered, and songs are added from the open song or from select mode. An open setlist (cover page plus one song per page) or an open song, in both database and bundled modes, can be printed, saved as PDF through the print dialog, or exported to Word (`.docx`). Spec in [`docs/DESKTOP.md`](docs/DESKTOP.md).
-- `packages/chord-core` — shared chord logic package (text-direction and grapheme helpers, ChordPro parse and canonical save, chord transpose and capo view, and the edit operations behind the visual editor: `EditOp`, `applyEdit`, `applyEdits`; and the export model behind print, PDF and Word export: `buildExportSong`, `buildExportDocument`, `directionalCells`; and document-to-text conversion and the AI prompt and reply helpers behind Import with AI: `documentToText`, `buildAiPrompt`, `parseAiReply`; spec in [`docs/CHORDPRO.md`](docs/CHORDPRO.md)).
-- `packages/chord-render` — shared React chord-sheet rendering package (`ChordSymbol`, `ChordLine` with an optional `editing` prop for the visual editor, `SongView`, `computeOverlapPadding`, `useChordOverlap`, `lineDirection`).
+- `apps/desktop` — Tauri 2 + React 19 + Vite desktop app (Rust side in `apps/desktop/src-tauri`). The frontend is the desktop song viewer: a searchable SQLite library seeded on first run from the bundled `.cho` songs (`samples/` plus the test fixtures), with niqqud-insensitive search. When the database cannot be opened, the app falls back to a read-only bundled library. The viewer also has a transpose/capo view, chord diagrams (a strip above the sheet with a persisted toggle, plus a hover popover on chords; included in print and PDF but not in Word export), an About dialog with in-app update checks and a diagnostics panel, and, in database mode, a song editor with two tabs, Visual (the default: a song-details form and the song as editable rows of lyrics with chords, chord-only lines, comments and sections) and Source (the ChordPro text with live preview): New song, Edit, undo/redo, transpose, paste or convert chords-over-lyrics text, and Open files… to import `.cho`, `.chopro`, `.chordpro` and `.txt` files (RTL chord sheets go through an alignment review) and `.docx`, `.odt`, `.rtf` and text PDF documents (always reviewed in the editor before saving). Import with AI builds a prompt you copy into any chat AI and reads the pasted reply back as songs for review; the app makes no network call for it. Also in database mode, songs can be deleted from a list row, from the open song, or in bulk through select mode, always after an in-app confirmation. The interface is Hebrew or English: an `עב` / `EN` toggle in the sidebar heading switches it and mirrors the layout. In database mode the library has a sort order and a language filter, and each song row shows its key (when set) and a language badge. In database mode a Songs/Setlists switch in the sidebar opens setlists: named, ordered lists of songs, each entry with its own transpose and capo, which can be created, renamed, duplicated, deleted and reordered, and songs are added from the open song or from select mode. An open setlist (cover page plus one song per page) or an open song, in both database and bundled modes, can be printed, saved as PDF through the print dialog, or exported to Word (`.docx`). Spec in [`docs/DESKTOP.md`](docs/DESKTOP.md).
+- `apps/site` — Vite + React promo site (Hebrew and English, live demo, downloads, verify and privacy pages) deployed to GitHub Pages.
+- `packages/chord-core` — shared chord logic package (chord diagram data: `chordDiagram`, `songChordDiagrams`; text-direction and grapheme helpers, ChordPro parse and canonical save, chord transpose and capo view, and the edit operations behind the visual editor: `EditOp`, `applyEdit`, `applyEdits`; and the export model behind print, PDF and Word export: `buildExportSong`, `buildExportDocument`, `directionalCells`; and document-to-text conversion and the AI prompt and reply helpers behind Import with AI: `documentToText`, `buildAiPrompt`, `parseAiReply`; spec in [`docs/CHORDPRO.md`](docs/CHORDPRO.md)).
+- `packages/chord-render` — shared React chord-sheet rendering package (`ChordSymbol`, `ChordLine` with an optional `editing` prop for the visual editor, `SongView`, `ChordDiagram`, `DiagramStrip`, `ChordPopover`, `computeOverlapPadding`, `useChordOverlap`, `lineDirection`).
 - `packages/test-fixtures` — shared fixture package.
 - `e2e` — real-app WebdriverIO suite that drives the built debug binary through `tauri-driver`; see [`e2e/README.md`](e2e/README.md).
 - `scripts` — repo scripts and cross-workspace contract tests, including `scripts/smoke`.
@@ -89,6 +104,9 @@ exits 0. The smoke scripts run a built binary this way and require exit 0 plus t
 ```sh
 # Linux (headless, under xvfb)
 xvfb-run -a scripts/smoke/smoke-launch.sh apps/desktop/src-tauri/target/debug/shir
+
+# macOS (same script, no xvfb)
+scripts/smoke/smoke-launch.sh apps/desktop/src-tauri/target/debug/shir
 ```
 
 ```powershell
@@ -99,13 +117,13 @@ pwsh -File scripts/smoke/smoke-launch.ps1 -Binary apps/desktop/src-tauri/target/
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes to `main`, pull requests and manual dispatch, on a
-matrix of `ubuntu-22.04` and `windows-latest`. Each job installs dependencies with
+matrix of `ubuntu-22.04`, `windows-latest` and `macos-latest`. Each job installs dependencies with
 `pnpm install --frozen-lockfile`, then runs `pnpm test` and `cargo test`. On Linux only it
 also runs lint, typecheck, stylelint, check:samples, format check, `cargo fmt --check`,
 `cargo clippy -D warnings`, the Playwright browser install (cached), `pnpm --filter chord-render
-test:bidi` and the desktop Playwright checks (`pnpm --filter desktop test:web`). Both then run a
+test:bidi` and the desktop Playwright checks (`pnpm --filter desktop test:web`). All then run a
 debug Tauri build (`pnpm tauri build --debug --no-bundle` on pull requests, with bundles on
-pushes and manual runs) and the platform's launch smoke. On Linux only it runs the WebdriverIO
+pushes and manual runs) and the platform's launch smoke (including macOS). On Linux only it runs the WebdriverIO
 E2E (`pnpm test:e2e`, with `webkit2gtk-driver`, generated `he_IL`/`en_US` locales and
 `tauri-driver` pinned to 2.1.0). Debug bundles are uploaded when they were built.
 
@@ -124,20 +142,30 @@ and publishes them; runs are serialized (concurrency group `release`; a run in p
   labels on those PRs; a PR with no such label counts as a patch. The first release uses the
   `version` in `apps/desktop/src-tauri/tauri.conf.json`. The labels must exist in the repository;
   create them once with `gh label create release:major` (and `release:minor`, `release:patch`).
-- **Builds** — four native runners, one per target: `windows-latest` (x64), `windows-11-arm`
-  (arm64), `ubuntu-22.04` (x86_64) and `ubuntu-22.04-arm` (aarch64). Each job first checks that
-  `rustc`'s host triple matches the target, then runs
-  `pnpm tauri build --bundles <nsis|appimage> --config <file>`. The version is injected through that
+- **Builds** — five native runners, one per target: `windows-latest` (x64), `windows-11-arm`
+  (arm64), `ubuntu-22.04` (x86_64), `ubuntu-22.04-arm` (aarch64) and `macos-latest` (universal dmg).
+  Each job first checks that `rustc`'s host triple matches the target, then runs
+  `pnpm tauri build --bundles <nsis|appimage|app,dmg> --config <file>` (macOS adds `--target universal-apple-darwin`). The version is injected through that
   generated config file, so nothing is committed back to the repository.
 - **Publishing** — the release is tagged `vX.Y.Z` at the released commit, marked Latest, and has the
-  four installers plus `SHA256SUMS.txt`. The release notes contain install instructions and the
-  checksums, together with GitHub-generated notes. The installers are unsigned.
+  installers plus `SHA256SUMS.txt`, the updater `.sig` files, `latest.json` and, when GPG signing
+  is configured, `SHA256SUMS.txt.asc`. The release notes contain install instructions and the
+  checksums, together with GitHub-generated notes. Signing is gated on secrets (Windows PFX, Apple,
+  GPG); without them the workflow warns and ships unsigned or ad-hoc signed builds, and the updater
+  signing key is required. See [`docs/SIGNING.md`](docs/SIGNING.md).
 - **Recovery** — a failed run publishes nothing, and a leftover draft release for the same tag is
   deleted before the release is created; a published release is never deleted automatically. To roll
   back a bad release, delete the release (`gh release delete vX.Y.Z`) and then its tag
   (`git push origin :refs/tags/vX.Y.Z`).
 - **Tests** — the release logic is covered by `scripts/release/release-plan.test.ts` and the
   workflow by `scripts/release-contract.test.ts`; both run with `pnpm test`.
+
+## Site (GitHub Pages)
+
+`.github/workflows/pages.yml` builds `apps/site` (`pnpm --filter site build`) and deploys it to
+<https://kdcllc.github.io/shir/> on pushes to `main` that touch the site or packages, after a
+`Release`, and on manual dispatch. Repository Pages must use the "GitHub Actions" source. The site's
+screenshots are regenerated with `pnpm --filter desktop screenshots`.
 
 ## Bidi tests
 
@@ -166,5 +194,6 @@ needs an entry in `apps/desktop/src-tauri/tests/golden/extract.json`, derived fr
 - [`docs/CHORDPRO.md`](docs/CHORDPRO.md)
 - [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md)
 - [`docs/DESKTOP.md`](docs/DESKTOP.md)
+- [`docs/SIGNING.md`](docs/SIGNING.md)
 - [`docs/STACK.md`](docs/STACK.md)
 - [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)

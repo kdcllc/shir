@@ -163,8 +163,21 @@ Every exported function of chord-core:
 | `AI_SONG_DELIMITER`        | `const AI_SONG_DELIMITER = "{new_song}"`                                                                        | The ChordPro line that separates songs in an AI reply.                                                                 |
 | `AI_PROMPT_EXAMPLE_INPUT`  | `const AI_PROMPT_EXAMPLE_INPUT: string`                                                                         | The chord-over-Hebrew-lyric text of the prompt's worked example, in the shape `documentToText` emits.                  |
 | `AI_PROMPT_EXAMPLE_OUTPUT` | `const AI_PROMPT_EXAMPLE_OUTPUT: string`                                                                        | The ChordPro line that example converts to, as `importText` produces it.                                               |
+| `chordDiagram`             | `chordDiagram(chord: string): ChordDiagramData \| null`                                                         | Guitar fingerings for a chord symbol; `null` when unknown. Offline and synchronous.                                    |
+| `songChordDiagrams`        | `songChordDiagrams(song: SongModel): { chord: string; diagram: ChordDiagramData \| null }[]`                    | One entry per distinct chord of the song, in first-appearance order.                                                   |
+| `dbKeyForNote`             | `dbKeyForNote(note: string): string \| null`                                                                    | Map a note name, in any enharmonic spelling, to its chords-db key; `null` when unparseable.                            |
+| `dbSuffixFor`              | `dbSuffixFor(suffix: string): string \| null`                                                                   | Map chord suffix text to its chords-db suffix; `null` when it is not in the table.                                     |
 
 The export functions live in `packages/chord-core/src/export.ts`, with the `ExportSegment`, `ExportLine`, `ExportCell`, `ExportSong`, `ExportEntry` and `ExportDocument` types. `buildExportSong` maps the viewed model (`viewSong`) to `ExportLine` values; `ExportSong` also carries the effective `capo` and `transpose` and the resolved `direction`. `packages/chord-render/src/exportParity.test.tsx` tests that these direction rules match chord-render's.
+
+### Chord diagrams
+
+The diagram code lives in `packages/chord-core/src/diagram/`. `chordDiagram` returns a `ChordDiagramData` (`chord`, `dbKey`, `dbSuffix`, `bassIgnored` and a non-empty `voicings` list) or `null`. Each `ChordVoicing` has `frets` and `fingers` (6 entries each, index 0 is the low E string), `baseFret`, `barres` (`DiagramBarre` values) and `capo`. `CHORDS_DB_COMMIT` is the pinned commit of the data.
+
+- **Data.** The fingerings are vendored from `lib/guitar.json` of tabsy-gr/chords-db at commit `43f8b4a7ba7b61b90bb48f8721ae918a4f421d64`, trimmed, with its license in `CHORDS-DB-LICENSE.txt` and the source in `guitar.provenance.json`. `scripts/diagrams/vendor-chords-db.mjs` regenerates it.
+- **Frets.** Frets are relative to `baseFret`, which is derived: 1 when no fret is above 4, else the lowest pressed fret. `-1` is muted and `0` is open. A thumb finger (`"T"`) becomes `0`.
+- **Names.** The root maps to a chords-db key in any enharmonic spelling (`DB_KEYS`: C, C#, D, Eb, E, F, F#, G, Ab, A, Bb, B). The suffix maps through the `SUFFIX_TO_DB` table, for example `m`, `min` and `-` to `minor`; `maj7`, `M7` and `Δ7` to `maj7`; `6/9` to `69`. A suffix outside the table gives `null`.
+- **Slash chords.** A slash chord uses the chords-db slash entry when one exists. Otherwise it falls back to the base chord and `bassIgnored` is `true`.
 
 ### Editing
 

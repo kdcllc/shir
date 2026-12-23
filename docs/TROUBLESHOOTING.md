@@ -113,3 +113,22 @@ Setup and the run command are in [`e2e/README.md`](../e2e/README.md). Common fai
   10.2.0 and `expect-webdriverio` 8.1.0 require Node >=24.22.1, so they are pinned to 10.1.0 and
   8.0.0, and the `@wdio/*` packages are pinned at 10.1.0 too (`docs/STACK.md`, `e2e/README.md`).
   Raise all of them together when the repo's Node floor moves.
+- **A real-app run or the launch smoke makes update requests.** Set `SHIR_NO_UPDATE_CHECK=1` (or
+  `SHIR_SMOKE=1`) and the updater plugin is not registered, so no check runs. The E2E launcher
+  (`e2e/src/launch.ts`) sets `SHIR_NO_UPDATE_CHECK=1` for you and the launch smoke sets
+  `SHIR_SMOKE=1`; set the variable yourself only when you start the binary by hand.
+
+## macOS: "Shir is damaged" or "can't be opened"
+
+Release builds are unsigned unless the release was built with an Apple certificate, so Gatekeeper can
+refuse to open the app. Right-click the app and choose **Open**, or clear the quarantine flag:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Shir.app
+```
+
+## Pages deploy fails with a 404
+
+The promo site workflow cannot publish until Pages is enabled. In the repository go to **Settings →
+Pages → Source** and choose **GitHub Actions**, then re-run the Pages workflow. See
+[`docs/SIGNING.md`](SIGNING.md#github-pages).
