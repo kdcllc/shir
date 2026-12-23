@@ -1,0 +1,168 @@
+{
+  "title": "מפת אצבעות",
+  "direction": "rtl",
+  "key": "Am",
+  "capo": 2,
+  "lines": [
+    {
+      "kind": "remark",
+      "text": " Original text written for the Shir repository (CC0-1.0)"
+    },
+    {
+      "kind": "meta",
+      "name": "title",
+      "value": "מפת אצבעות"
+    },
+    {
+      "kind": "meta",
+      "name": "direction",
+      "value": "rtl"
+    },
+    {
+      "kind": "meta",
+      "name": "key",
+      "value": "Am"
+    },
+    {
+      "kind": "meta",
+      "name": "capo",
+      "value": "2"
+    },
+    {
+      "kind": "empty"
+    },
+    {
+      "kind": "section",
+      "edge": "start",
+      "section": "verse",
+      "label": "בית 1"
+    },
+    {
+      "kind": "lyric",
+      "lyric": "חלון פתוח אל הגינה",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "Am"
+        },
+        {
+          "index": 13,
+          "chord": "C"
+        }
+      ]
+    },
+    {
+      "kind": "lyric",
+      "lyric": "עלים רועדים ברוח הבוקר",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "G"
+        },
+        {
+          "index": 12,
+          "chord": "F"
+        }
+      ]
+    },
+    {
+      "kind": "lyric",
+      "lyric": "צעדים קטנים על המרצפות",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "Dm"
+        },
+        {
+          "index": 12,
+          "chord": "E7"
+        }
+      ]
+    },
+    {
+      "kind": "lyric",
+      "lyric": "קפה מעלה אדים",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "Em"
+        },
+        {
+          "index": 9,
+          "chord": "D"
+        }
+      ]
+    },
+    {
+      "kind": "section",
+      "edge": "end",
+      "section": "verse"
+    },
+    {
+      "kind": "empty"
+    },
+    {
+      "kind": "section",
+      "edge": "start",
+      "section": "chorus"
+    },
+    {
+      "kind": "lyric",
+      "lyric": "נשיר לאט בלי למהר",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "A7"
+        },
+        {
+          "index": 6,
+          "chord": "Bm7"
+        },
+        {
+          "index": 9,
+          "chord": "Fmaj7"
+        }
+      ]
+    },
+    {
+      "kind": "lyric",
+      "lyric": "שמש על הגג",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "Csus4"
+        },
+        {
+          "index": 7,
+          "chord": "Gsus2"
+        }
+      ]
+    },
+    {
+      "kind": "lyric",
+      "lyric": "עוד רגע אחד",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "Bdim"
+        },
+        {
+          "index": 8,
+          "chord": "Caug"
+        }
+      ]
+    },
+    {
+      "kind": "section",
+      "edge": "end",
+      "section": "chorus"
+    },
+    {
+      "kind": "empty"
+    },
+    {
+      "kind": "chords",
+      "chords": ["Am", "C/E", "Am/G", "F"]
+    }
+  ]
+}

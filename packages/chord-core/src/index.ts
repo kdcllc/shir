@@ -11,3 +11,4 @@ export * from "./export";
 export * from "./documentText";
 export * from "./aiPrompt";
 export * from "./aiReply";
+export * from "./diagram/index";

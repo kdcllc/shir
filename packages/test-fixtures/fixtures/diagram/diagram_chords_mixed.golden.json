@@ -1,0 +1,117 @@
+{
+  "title": "Fingering Map מפה",
+  "key": "G",
+  "lines": [
+    {
+      "kind": "remark",
+      "text": " Original text written for the Shir repository (CC0-1.0)"
+    },
+    {
+      "kind": "meta",
+      "name": "title",
+      "value": "Fingering Map מפה"
+    },
+    {
+      "kind": "meta",
+      "name": "key",
+      "value": "G"
+    },
+    {
+      "kind": "empty"
+    },
+    {
+      "kind": "section",
+      "edge": "start",
+      "section": "verse",
+      "label": "Verse"
+    },
+    {
+      "kind": "lyric",
+      "lyric": "Paper boats on a quiet pond",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "G"
+        },
+        {
+          "index": 17,
+          "chord": "Bb"
+        }
+      ]
+    },
+    {
+      "kind": "lyric",
+      "lyric": "סירות קטנות על המים",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "F#m"
+        },
+        {
+          "index": 12,
+          "chord": "Eb"
+        }
+      ]
+    },
+    {
+      "kind": "lyric",
+      "lyric": "Lantern light behind the door",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "Db"
+        },
+        {
+          "index": 16,
+          "chord": "G#m"
+        }
+      ]
+    },
+    {
+      "kind": "lyric",
+      "lyric": "אור חלש מאחורי הדלת",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "Cadd9"
+        },
+        {
+          "index": 8,
+          "chord": "E7sus4"
+        }
+      ]
+    },
+    {
+      "kind": "section",
+      "edge": "end",
+      "section": "verse"
+    },
+    {
+      "kind": "empty"
+    },
+    {
+      "kind": "section",
+      "edge": "start",
+      "section": "bridge"
+    },
+    {
+      "kind": "lyric",
+      "lyric": "Somewhere past the last street",
+      "chords": [
+        {
+          "index": 0,
+          "chord": "Cmaj13#11"
+        },
+        {
+          "index": 19,
+          "chord": "G"
+        }
+      ]
+    },
+    {
+      "kind": "section",
+      "edge": "end",
+      "section": "bridge"
+    }
+  ]
+}
