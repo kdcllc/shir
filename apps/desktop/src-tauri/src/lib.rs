@@ -27,6 +27,13 @@ fn open_db_state(app: &tauri::App) -> DbState {
     state
 }
 
+/// Whether the updater plugin is registered. Automated runs (E2E sets
+/// `SHIR_NO_UPDATE_CHECK=1`, the launch smoke sets `SHIR_SMOKE`) never
+/// contact the update server; normal launches keep the updater.
+fn updater_enabled(no_update_check: Option<&str>, smoke: bool) -> bool {
+    no_update_check != Some("1") && !smoke
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(debug_assertions)]
@@ -36,8 +43,20 @@ pub fn run() {
 
     let smoke_mode = smoke::is_smoke_mode(std::env::var("SHIR_SMOKE").ok().as_deref());
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    // Desktop-only: the frontend drives the update check; Rust never checks.
+    #[cfg(desktop)]
+    let builder = if updater_enabled(
+        std::env::var("SHIR_NO_UPDATE_CHECK").ok().as_deref(),
+        smoke_mode,
+    ) {
+        builder.plugin(tauri_plugin_updater::Builder::new().build())
+    } else {
+        builder
+    };
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_process::init());
+    builder
         .invoke_handler(commands::specta_builder().invoke_handler())
         .setup(move |app| {
             app.manage(open_db_state(app));
@@ -83,5 +102,31 @@ mod tests {
         let mut out: Vec<u8> = Vec::new();
         report_unavailable(&DbState::in_memory(), &mut out);
         assert!(out.is_empty(), "{out:?}");
+    }
+
+    #[test]
+    fn updater_enabled_by_default() {
+        assert!(updater_enabled(None, false));
+        assert!(updater_enabled(Some("0"), false));
+    }
+
+    #[test]
+    fn updater_disabled_by_env_or_smoke() {
+        assert!(!updater_enabled(Some("1"), false));
+        assert!(!updater_enabled(None, true));
+    }
+
+    #[test]
+    fn updater_config_is_declared() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let updater = &conf["plugins"]["updater"];
+        assert!(!updater["pubkey"].as_str().unwrap_or("").is_empty());
+        assert_eq!(
+            updater["endpoints"][0],
+            "https://github.com/kdcllc/shir/releases/latest/download/latest.json"
+        );
+        assert_eq!(updater["windows"]["installMode"], "passive");
+        assert!(conf["bundle"].get("createUpdaterArtifacts").is_none());
     }
 }

@@ -6,6 +6,8 @@
   "permissions": [
     "core:default",
     "dialog:allow-open",
+    "updater:default",
+    "process:allow-restart",
     "allow-save-song",
     "allow-get-song",
     "allow-list-songs",
