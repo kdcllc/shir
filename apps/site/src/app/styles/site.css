@@ -267,6 +267,38 @@ pre {
   overflow-x: auto;
 }
 
+/* The parsed song starts with a blank line; drop it and the label's margin so
+   the sheet has no empty band above the first section. */
+.demo-sheet [data-line="empty"]:first-child {
+  display: none;
+}
+
+.demo-sheet [data-line="empty"]:first-child + [data-line="section"] {
+  margin-block-start: 0;
+}
+
+/* Holds the demo box height while its chunk loads. The values are the rendered
+   demo heights; on narrow screens the two languages wrap differently. */
+.demo-fallback {
+  min-block-size: 63rem;
+}
+
+@media (width < 48rem) {
+  .demo-fallback {
+    min-block-size: 75rem;
+  }
+}
+
+@media (width < 26.25rem) {
+  .demo-fallback {
+    min-block-size: 105.5rem;
+  }
+
+  .demo-fallback:lang(en) {
+    min-block-size: 121rem;
+  }
+}
+
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
