@@ -61,6 +61,7 @@ pub fn run() {
         .invoke_handler(commands::specta_builder().invoke_handler())
         .setup(move |app| {
             app.manage(open_db_state(app));
+            app.manage(commands::ollama::OllamaRequests::default());
             if smoke_mode {
                 let announced = AtomicBool::new(false);
                 let app_handle = app.handle().clone();

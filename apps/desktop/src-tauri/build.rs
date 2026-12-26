@@ -28,6 +28,10 @@ fn main() {
             "remove_setlist_item",
             "reorder_setlist_items",
             "update_setlist_item",
+            "ollama_check",
+            "ollama_list_models",
+            "ollama_generate",
+            "ollama_cancel",
             "log_webview_error",
         ]));
 

@@ -342,6 +342,10 @@ const COMMANDS = [
   "listSetlists",
   "listSongs",
   "logWebviewError",
+  "ollamaCancel",
+  "ollamaCheck",
+  "ollamaGenerate",
+  "ollamaListModels",
   "readTextFile",
   "removeSetlistItem",
   "renameSetlist",
@@ -374,13 +378,13 @@ function commandProblems(src: string): string[] {
   return problems;
 }
 
-describe("(e) bindings.ts still lists exactly the nineteen commands", () => {
-  it("has the nineteen commands and nineteen invokes", () => {
+describe("(e) bindings.ts lists exactly the twenty-three commands", () => {
+  it("has the twenty-three commands and twenty-three invokes", () => {
     expect(commandNames(read(BINDINGS))).toEqual(COMMANDS);
     expect(commandProblems(read(BINDINGS))).toEqual([]);
   });
 
-  it("negative: a twentieth command is reported", () => {
+  it("negative: a twenty-fourth command is reported", () => {
     const src = read(BINDINGS);
     const mutated = src.replace(
       "\tdeleteSong: ",
@@ -389,7 +393,7 @@ describe("(e) bindings.ts still lists exactly the nineteen commands", () => {
     expect(mutated).not.toBe(src);
     expect(commandProblems(mutated)).toEqual([
       "unexpected command deleteSongs",
-      "bindings.ts invokes 20 commands",
+      "bindings.ts invokes 24 commands",
     ]);
   });
 
@@ -399,7 +403,7 @@ describe("(e) bindings.ts still lists exactly the nineteen commands", () => {
     expect(mutated).not.toBe(src);
     expect(commandProblems(mutated)).toEqual([
       "missing command deleteSong",
-      "bindings.ts invokes 18 commands",
+      "bindings.ts invokes 22 commands",
     ]);
   });
 });

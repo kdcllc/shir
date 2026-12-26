@@ -31,6 +31,14 @@ export const commands = {
 	removeSetlistItem: (setlistId: string, itemId: string, options?: InvokeOptions) => typedError<Setlist_Serialize, DbError>(__TAURI_INVOKE("remove_setlist_item", { setlistId, itemId }, options)),
 	reorderSetlistItems: (setlistId: string, itemIds: string[], options?: InvokeOptions) => typedError<Setlist_Serialize, DbError>(__TAURI_INVOKE("reorder_setlist_items", { setlistId, itemIds }, options)),
 	updateSetlistItem: (setlistId: string, itemId: string, transpose: number, capo: number | null, options?: InvokeOptions) => typedError<Setlist_Serialize, DbError>(__TAURI_INVOKE("update_setlist_item", { setlistId, itemId, transpose, capo }, options)),
+	/**  The version of the Ollama server at `base_url`. */
+	ollamaCheck: (baseUrl: string, options?: InvokeOptions) => typedError<OllamaVersion, OllamaError>(__TAURI_INVOKE("ollama_check", { baseUrl }, options)),
+	/**  The installed models, sorted by name. */
+	ollamaListModels: (baseUrl: string, options?: InvokeOptions) => typedError<OllamaModel_Serialize[], OllamaError>(__TAURI_INVOKE("ollama_list_models", { baseUrl }, options)),
+	/**  Generate a reply to `prompt` with `model`. */
+	ollamaGenerate: (requestId: string, baseUrl: string, model: string, prompt: string, timeoutSecs: number, options?: InvokeOptions) => typedError<string, OllamaError>(__TAURI_INVOKE("ollama_generate", { requestId, baseUrl, model, prompt, timeoutSecs }, options)),
+	/**  Abort the in-flight generate with `request_id`, if any. */
+	ollamaCancel: (requestId: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("ollama_cancel", { requestId }, options),
 	/**  Forward a webview error to stderr. Never fails. */
 	logWebviewError: (message: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("log_webview_error", { message }, options),
 };
@@ -96,6 +104,35 @@ export type FileErrorKind = "TooLarge" | "NotUtf8" | "Io" | "Invalid";
 
 /**  Dominant script of a song's lyrics. */
 export type Language = "he" | "en" | "mixed";
+
+/**  An Ollama failure: serializes as `{"kind":"<kind>","message":"<text>"}`. */
+export type OllamaError = {
+	kind: OllamaErrorKind,
+	message: string,
+};
+
+/**  Category of an Ollama failure. */
+export type OllamaErrorKind = "invalidUrl" | "unreachable" | "timeout" | "modelNotFound" | "http" | "badResponse" | "cancelled";
+
+/**  An installed model. */
+export type OllamaModel = OllamaModel_Serialize | OllamaModel_Deserialize;
+
+/**  An installed model. */
+export type OllamaModel_Deserialize = {
+	name: string,
+	sizeBytes?: number | null,
+};
+
+/**  An installed model. */
+export type OllamaModel_Serialize = {
+	name: string,
+	sizeBytes: number | null,
+};
+
+/**  The server version. */
+export type OllamaVersion = {
+	version: string,
+};
 
 /**  Input for saving a song. `id: None` creates a new song. */
 export type SaveSongInput = SaveSongInput_Serialize | SaveSongInput_Deserialize;

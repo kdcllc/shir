@@ -6,12 +6,14 @@
 
 pub mod documents;
 pub mod files;
+pub mod ollama;
 pub mod setlists;
 pub mod state;
 
 use crate::db::{repo, search, DbError, ErrorKind, SaveSongInput, SearchHit, Song, SongSummary};
 use documents::{DocError, DocErrorKind};
 use files::{FileError, FileErrorKind};
+use ollama::{OllamaError, OllamaErrorKind};
 use state::DbState;
 use std::io::Write;
 use std::path::Path;
@@ -107,7 +109,7 @@ pub fn log_webview_error_to(message: &str, out: &mut dyn Write) {
     let _ = writeln!(out, "{}", webview_log_line(message));
 }
 
-/// The tauri-specta builder: the song, setlist and file commands plus
+/// The tauri-specta builder: the song, setlist, file and Ollama commands plus
 /// `log_webview_error` (always last), `Result` error handling, and the error types (so `ErrorKind` is
 /// present in TS even where only nested).
 pub fn specta_builder() -> Builder<tauri::Wry> {
@@ -131,6 +133,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             setlists::remove_setlist_item,
             setlists::reorder_setlist_items,
             setlists::update_setlist_item,
+            ollama::ollama_check,
+            ollama::ollama_list_models,
+            ollama::ollama_generate,
+            ollama::ollama_cancel,
             log_webview_error
         ])
         .error_handling(ErrorHandlingMode::Result)
@@ -140,6 +146,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         .typ::<FileError>()
         .typ::<DocErrorKind>()
         .typ::<DocError>()
+        .typ::<OllamaErrorKind>()
+        .typ::<OllamaError>()
 }
 
 /// Write the TypeScript bindings to `path`.
@@ -356,7 +364,7 @@ mod tests {
     }
 
     #[test]
-    fn exported_ts_has_exactly_the_nineteen_commands() {
+    fn exported_ts_has_exactly_the_twenty_three_commands() {
         let ts = exported_ts();
         let mut fields = command_fields(&ts);
         fields.sort();
@@ -374,6 +382,10 @@ mod tests {
                 "listSetlists",
                 "listSongs",
                 "logWebviewError",
+                "ollamaCancel",
+                "ollamaCheck",
+                "ollamaGenerate",
+                "ollamaListModels",
                 "readTextFile",
                 "removeSetlistItem",
                 "renameSetlist",
@@ -403,6 +415,10 @@ mod tests {
             "DocBlock",
             "DocError",
             "DocErrorKind",
+            "OllamaError",
+            "OllamaErrorKind",
+            "OllamaModel",
+            "OllamaVersion",
         ] {
             assert!(ts.contains(&format!("type {t} ")), "missing type {t}");
         }
