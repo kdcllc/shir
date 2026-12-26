@@ -42,7 +42,6 @@ export function DiagramStrip({
       data-diagram-strip={variant}
       data-ui-chrome={print ? undefined : ""}
       aria-label={print ? undefined : labels.region}
-      dir="ltr"
       className={print ? `${styles.strip} ${styles.print}` : styles.strip}
     >
       {entries.map(({ chord, diagram }) => {
@@ -50,7 +49,9 @@ export function DiagramStrip({
           return (
             <div key={chord} className={styles.card} data-diagram-card="">
               <bdi dir="ltr">{chord}</bdi>
-              <span className={styles.none}>{labels.noDiagram}</span>
+              <span className={styles.none} dir="auto">
+                {labels.noDiagram}
+              </span>
             </div>
           );
         }

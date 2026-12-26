@@ -83,6 +83,9 @@ export function SongView({ song, className, chordPopover }: SongViewProps) {
   const pass = useChordOverlap(rootRef, song);
   const popoverId = useId();
   const [open, setOpen] = useState<OpenState | null>(null);
+  const [placed, setPlaced] = useState<{ for: OpenState; left: number } | null>(
+    null,
+  );
 
   const openFn = useCallback((el: HTMLElement, id: string) => {
     const root = el.closest("[data-song]");
@@ -115,13 +118,17 @@ export function SongView({ song, className, chordPopover }: SongViewProps) {
 
   // Align the popover's inline-start edge with the chord's (by line direction), then clamp it
   // inside the song box using the popover's own rendered width. Position only: no layout shift.
+  // React `style` is the only writer of the popover position; this effect only computes it.
+  // `left` is physical on purpose (an exception to the logical-properties rule): it is computed
+  // from physical client rects, so a logical inset would mirror it on right-to-left songs.
   useLayoutEffect(() => {
     const root = rootRef.current;
     const pop = root?.querySelector<HTMLElement>("[data-chord-popover]");
     if (!root || !pop || !open) return;
     const w = pop.offsetWidth;
     const x = open.rtl ? open.right - w : open.left;
-    pop.style.left = `${Math.max(0, Math.min(x, root.clientWidth - w))}px`;
+    const left = Math.max(0, Math.min(x, root.clientWidth - w));
+    setPlaced({ for: open, left });
   }, [open]);
 
   const control = useMemo<ChordPopoverControl | null>(
@@ -147,7 +154,10 @@ export function SongView({ song, className, chordPopover }: SongViewProps) {
           chord={open.chord}
           diagram={chordPopover.lookup(open.chord)}
           labels={chordPopover.labels}
-          style={{ left: open.left, top: open.top }}
+          style={{
+            left: placed?.for === open ? placed.left : open.left,
+            top: open.top,
+          }}
         />
       ) : null}
     </>

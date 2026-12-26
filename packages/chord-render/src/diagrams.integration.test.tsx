@@ -1,9 +1,15 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { parseSong, songChordDiagrams, viewSong } from "chord-core";
+import {
+  chordDiagram,
+  parseSong,
+  songChordDiagrams,
+  viewSong,
+} from "chord-core";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { ALL_FIXTURE_NAMES, DIAGRAM_FIXTURE_NAMES } from "test-fixtures";
 import { afterEach, describe, expect, it } from "vitest";
+import { ChordDiagram } from "./ChordDiagram";
 import { DiagramStrip } from "./DiagramStrip";
 import { SongView } from "./SongView";
 import { readFixture } from "./test/fixtures";
@@ -72,6 +78,24 @@ describe("diagram pipeline: fixture -> chord-core -> DiagramStrip", () => {
     const a = songChordDiagrams(viewSong(song, { transpose: 0 }).song);
     const b = songChordDiagrams(viewSong(song, { transpose: 3 }).song);
     expect(b.map((e) => e.chord)).not.toEqual(a.map((e) => e.chord));
+  });
+});
+
+describe("thumb voicing", () => {
+  it("draws a T label in the diagram SVG", () => {
+    // A vendored chords-db voicing fretted with the thumb.
+    const diagram = ["7", "9", "maj7", "11", "13", "6", "69", "7b9", ""]
+      .map((suffix) => chordDiagram(`C${suffix}`))
+      .find((d) => d?.voicings.some((v) => v.fingers.includes("T")));
+    if (!diagram) throw new Error("no thumb voicing found");
+    const voicing = diagram.voicings.findIndex((v) => v.fingers.includes("T"));
+    const { container } = render(
+      <ChordDiagram diagram={diagram} voicing={voicing} />,
+    );
+    const texts = [...container.querySelectorAll("svg text")].map((t) =>
+      t.textContent?.trim(),
+    );
+    expect(texts).toContain("T");
   });
 });
 
