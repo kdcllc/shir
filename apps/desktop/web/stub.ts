@@ -25,7 +25,7 @@ function install(): void {
       createdAt: stamp,
       updatedAt: stamp,
       chordpro:
-        "{title: Keyed Song}\n{key: G}\n[G]First lyric line\n[D]Second lyric line\n",
+        "{title: Keyed Song}\n{key: G}\n[G]First lyric line\n[D]Second lyric line [G]\n",
     },
     keyless: {
       id: "keyless",
@@ -48,7 +48,7 @@ function install(): void {
       createdAt: stamp,
       updatedAt: stamp,
       chordpro:
-        "{title: שיר הבוקר}\n{meta: direction rtl}\n{key: Am}\n\n[Am]אור על [G]ההר [F]הרָחוֹק\n[Dm]צִפּוֹר [E7]קטנה [Am]שָׁרָה\n",
+        "{title: שיר הבוקר}\n{meta: direction rtl}\n{key: Am}\n\n[Am]אור על [G]ההר [F]הרָחוֹק\n[Dm]צִפּוֹר [E7]קטנה [Am]שָׁרָה [Am]\n",
     },
     dense: {
       id: "dense",
@@ -254,6 +254,26 @@ export async function openApp(page: Page): Promise<void> {
   await page.addInitScript(install);
   await page.goto("/");
   await page.waitForSelector('[data-testid="song-list"] button');
+}
+
+/**
+ * Lets the startup update check run at once and find an update. Call before openApp.
+ * The delay override changes timing only; nothing is installed without a click.
+ */
+export async function enableStartupUpdate(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    // The startup check is skipped under automation; let it run here.
+    Object.defineProperty(Navigator.prototype, "webdriver", {
+      get: () => false,
+    });
+    const w = window as unknown as Record<string, unknown>;
+    w.__SHIR_STARTUP_DELAY_MS__ = 0;
+    w.__SHIR_UPDATE__ = {
+      version: "9.9.9",
+      date: "2026-01-01T00:00:00Z",
+      body: "Notes",
+    };
+  });
 }
 
 export async function openSong(page: Page, title: string): Promise<void> {

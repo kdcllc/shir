@@ -66,17 +66,21 @@ export function PrintDocument({
             </p>
           </header>
           {diagrams && (
-            <DiagramStrip
-              variant="print"
-              entries={songChordDiagrams(song.model)}
-              labels={{
-                region: "",
-                noDiagram: diagramNone,
-                previousVoicing: "",
-                nextVoicing: "",
-                voicingOf: () => "",
-              }}
-            />
+            // A right-to-left song keeps its strip right-to-left even under an English
+            // interface; otherwise the strip follows the document direction.
+            <div dir={song.direction === "rtl" ? "rtl" : undefined}>
+              <DiagramStrip
+                variant="print"
+                entries={songChordDiagrams(song.model)}
+                labels={{
+                  region: "",
+                  noDiagram: diagramNone,
+                  previousVoicing: "",
+                  nextVoicing: "",
+                  voicingOf: () => "",
+                }}
+              />
+            </div>
           )}
           <SongView song={song.model} />
         </section>

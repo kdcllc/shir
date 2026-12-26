@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { storeUpdatePrefs } from "./updatePrefs";
-import { resetStartupCheck, useUpdates } from "./useUpdates";
+import { resetStartupCheck, startupDelayMs, useUpdates } from "./useUpdates";
 import type { UpdaterApi } from "./useUpdates";
 
 function fake(update: unknown = null) {
@@ -33,6 +33,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("useUpdates startup check", () => {
@@ -48,6 +49,28 @@ describe("useUpdates startup check", () => {
     rerender();
     await act(() => vi.advanceTimersByTimeAsync(10000));
     expect(spies.checkForUpdate).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["absent", undefined, 5000],
+    ["negative", -1, 5000],
+    ["NaN", Number.NaN, 5000],
+    ["a string", "10", 5000],
+    ["longer than the default", 60_000, 5000],
+    ["zero", 0, 0],
+    ["shorter", 100, 100],
+  ])("startup delay override: %s", async (_name, value, delay) => {
+    vi.stubGlobal("__SHIR_STARTUP_DELAY_MS__", value);
+    expect(startupDelayMs()).toBe(delay);
+    const { api, spies } = fake({});
+    renderHook(() => useUpdates(api));
+    if (delay > 0) {
+      await act(() => vi.advanceTimersByTimeAsync(delay - 1));
+      expect(spies.checkForUpdate).not.toHaveBeenCalled();
+    }
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(spies.checkForUpdate).toHaveBeenCalledOnce();
+    expect(spies.restartApp).not.toHaveBeenCalled();
   });
 
   it("is skipped when autoCheck is off", async () => {

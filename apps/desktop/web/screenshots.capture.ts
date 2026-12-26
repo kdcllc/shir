@@ -11,9 +11,12 @@ async function settle(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => {
     const passes = [...document.querySelectorAll("[data-overlap-pass]")];
-    return (
-      passes.length === 0 ||
-      passes.every((el) => Number(el.getAttribute("data-overlap-pass")) >= 1)
+    // A shown song must have reported a pass; views without a song have none to wait for.
+    if (document.querySelector("[data-song]") && passes.length === 0) {
+      return false;
+    }
+    return passes.every(
+      (el) => Number(el.getAttribute("data-overlap-pass")) >= 1,
     );
   });
 }
@@ -49,7 +52,14 @@ for (const lang of ["en", "he"] as const) {
       await start(page, lang);
       await openSong(page, songTitle(lang));
       await expect(page.getByTestId("song-diagrams")).toBeVisible();
-      await page.locator("[data-song] [data-chord]").first().hover();
+      // The popover opens below its chord: hover the chord that ends the last
+      // lyric line, so it opens past the text and covers no lyrics.
+      await page
+        .locator('[data-song] [data-line="lyric"]')
+        .last()
+        .locator("[data-chord]")
+        .last()
+        .hover();
       await expect(page.locator("[data-chord-popover]")).toBeVisible();
       await shot(page, "diagrams", lang);
     });

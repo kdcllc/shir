@@ -28,6 +28,19 @@ export interface Updates {
 /** Milliseconds after mount before the startup check. */
 export const STARTUP_DELAY_MS = 5000;
 
+/**
+ * The startup delay. The web test harness may set `window.__SHIR_STARTUP_DELAY_MS__` to
+ * shorten it. This changes timing only: it never lengthens the delay and never touches
+ * what is checked or installed.
+ */
+export function startupDelayMs(): number {
+  const override = (window as { __SHIR_STARTUP_DELAY_MS__?: unknown })
+    .__SHIR_STARTUP_DELAY_MS__;
+  return typeof override === "number" && override >= 0
+    ? Math.min(override, STARTUP_DELAY_MS)
+    : STARTUP_DELAY_MS;
+}
+
 let startupDone = false;
 /** Test hook: lets the once-per-app-run startup check run again. */
 export function resetStartupCheck(): void {
@@ -111,7 +124,7 @@ export function useUpdates(updater: UpdaterApi = realUpdater): Updates {
       if (!readUpdatePrefs().autoCheck) return;
       if (navigator.webdriver === true) return;
       void check({ silent: true });
-    }, STARTUP_DELAY_MS);
+    }, startupDelayMs());
     return () => window.clearTimeout(timer);
   }, [check]);
 
