@@ -48,6 +48,7 @@ import {
 
 describe("test-fixtures", () => {
   it("freezes the eight fixture names in order", () => {
+    expect(Object.isFrozen(FIXTURE_NAMES)).toBe(true);
     expect([...FIXTURE_NAMES]).toEqual([
       "he_plain",
       "he_niqqud",
@@ -236,6 +237,8 @@ const LINE_KINDS_COPY = [
 
 describe("round-trip fixtures", () => {
   it("freezes the seven round-trip names in order", () => {
+    expect(Object.isFrozen(ROUNDTRIP_FIXTURE_NAMES)).toBe(true);
+    expect(Object.isFrozen(ALL_FIXTURE_NAMES)).toBe(true);
     expect([...ROUNDTRIP_FIXTURE_NAMES]).toEqual([
       "sections_he",
       "tab_block",
@@ -398,6 +401,7 @@ function importVariants(n: ImportFixtureName): string[] {
 
 describe("import fixtures", () => {
   it("freezes the six import names in order", () => {
+    expect(Object.isFrozen(IMPORT_FIXTURE_NAMES)).toBe(true);
     expect([...IMPORT_FIXTURE_NAMES]).toEqual([
       "he_over_lyrics",
       "he_niqqud_over_lyrics",
@@ -597,6 +601,8 @@ describe("document fixtures", () => {
       "songbook_mixed",
     ]);
     expect([...DOC_FORMATS]).toEqual(["docx", "odt", "rtf", "pdf"]);
+    expect(Object.isFrozen(DOC_FIXTURE_NAMES)).toBe(true);
+    expect(Object.isFrozen(DOC_FORMATS)).toBe(true);
   });
   it("doc/ holds exactly the expected files", () => {
     const expected = [
@@ -783,6 +789,7 @@ describe("AI reply fixtures", () => {
       "single_no_delimiter",
       "empty_chunks",
     ]);
+    expect(Object.isFrozen(AI_REPLY_FIXTURE_NAMES)).toBe(true);
   });
   it("ai/ holds exactly the expected files", () => {
     const expected = AI_REPLY_FIXTURE_NAMES.flatMap((n) => [
@@ -836,6 +843,7 @@ describe("diagram fixtures", () => {
       "diagram_chords_he",
       "diagram_chords_mixed",
     ]);
+    expect(Object.isFrozen(DIAGRAM_FIXTURE_NAMES)).toBe(true);
     for (const n of DIAGRAM_FIXTURE_NAMES) {
       expect((ALL_FIXTURE_NAMES as readonly string[]).includes(n)).toBe(false);
     }

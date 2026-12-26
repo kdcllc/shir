@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const FIXTURE_NAMES = [
+export const FIXTURE_NAMES = Object.freeze([
   "he_plain",
   "he_niqqud",
   "en_plain",
@@ -11,10 +11,10 @@ export const FIXTURE_NAMES = [
   "sharp_flat_extensions",
   "dense_chords",
   "long_wrap_line",
-] as const;
+] as const);
 
 /** G2 round-trip fixtures (sections, tabs, unknown directives, aliases, malformed, RTL line with an LTR tail). */
-export const ROUNDTRIP_FIXTURE_NAMES = [
+export const ROUNDTRIP_FIXTURE_NAMES = Object.freeze([
   "sections_he",
   "tab_block",
   "unknown_directives",
@@ -22,13 +22,13 @@ export const ROUNDTRIP_FIXTURE_NAMES = [
   "aliases_input",
   "malformed_input",
   "rtl_ltr_tail",
-] as const;
+] as const);
 
 /** Every fixture: the G1 rendering set, then the round-trip set. */
-export const ALL_FIXTURE_NAMES = [
+export const ALL_FIXTURE_NAMES = Object.freeze([
   ...FIXTURE_NAMES,
   ...ROUNDTRIP_FIXTURE_NAMES,
-] as const;
+] as const);
 
 export type FixtureName = (typeof ALL_FIXTURE_NAMES)[number];
 
@@ -100,14 +100,14 @@ export function readDiagnostics(name: FixtureName): unknown[] {
  * default `rtlColumns: "mirror"`, `<name>.logical.cho` golden for `"logical"`
  * on RTL fixtures). Kept apart from {@link ALL_FIXTURE_NAMES} on purpose.
  */
-export const IMPORT_FIXTURE_NAMES = [
+export const IMPORT_FIXTURE_NAMES = Object.freeze([
   "he_over_lyrics",
   "he_niqqud_over_lyrics",
   "en_over_lyrics",
   "mixed_over_lyrics",
   "chordpro_passthrough",
   "header_he_over_lyrics",
-] as const;
+] as const);
 
 export type ImportFixtureName = (typeof IMPORT_FIXTURE_NAMES)[number];
 
@@ -261,25 +261,30 @@ export function readExportGolden(
 }
 
 /** Document-import fixtures (`doc/`): one authored `.fodt` per name, converted to every format. */
-export const DOC_FIXTURE_NAMES = [
+export const DOC_FIXTURE_NAMES = Object.freeze([
   "he_chords_above",
   "en_table",
   "songbook_mixed",
-] as const;
+] as const);
 
 export type DocFixtureName = (typeof DOC_FIXTURE_NAMES)[number];
 
-export const DOC_FORMATS = ["docx", "odt", "rtf", "pdf"] as const;
+export const DOC_FORMATS = Object.freeze([
+  "docx",
+  "odt",
+  "rtf",
+  "pdf",
+] as const);
 
 export type DocFormat = (typeof DOC_FORMATS)[number];
 
 /** AI-reply fixtures (`ai/`): a pasted reply plus the ChordPro songs a splitter returns. */
-export const AI_REPLY_FIXTURE_NAMES = [
+export const AI_REPLY_FIXTURE_NAMES = Object.freeze([
   "two_songs_fenced",
   "prose_wrapped",
   "single_no_delimiter",
   "empty_chunks",
-] as const;
+] as const);
 
 export type AiReplyFixtureName = (typeof AI_REPLY_FIXTURE_NAMES)[number];
 
@@ -380,10 +385,10 @@ export function readAiReplyExpected(name: AiReplyFixtureName): string[] {
  * Chord-diagram fixtures (`diagram/`): chord families for the diagram lookup.
  * Kept apart from {@link ALL_FIXTURE_NAMES} on purpose.
  */
-export const DIAGRAM_FIXTURE_NAMES = [
+export const DIAGRAM_FIXTURE_NAMES = Object.freeze([
   "diagram_chords_he",
   "diagram_chords_mixed",
-] as const;
+] as const);
 
 export type DiagramFixtureName = (typeof DIAGRAM_FIXTURE_NAMES)[number];
 

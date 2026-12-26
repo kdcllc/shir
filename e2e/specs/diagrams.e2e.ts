@@ -1,4 +1,4 @@
-import { $$, browser, expect } from "@wdio/globals";
+import { $, $$, browser, expect } from "@wdio/globals";
 import { relaunch, tid, waitForShell } from "../src/harness";
 import { LANGS } from "../src/launch";
 import { documentLocale, textsOf } from "../src/ui";
@@ -8,6 +8,8 @@ const TITLE = "Morning Light";
 const CHORDS = ["C", "G", "Am", "F", "Dm"];
 
 const CARDS = '[data-testid="song-diagrams"] [data-chord-diagram]';
+const CHORD = '[data-testid="song-pane"] bdi.chord[data-chord]';
+const TAB_CAP = 60;
 
 /** Opens the probe song from the list and waits for its header. */
 async function openProbe(): Promise<void> {
@@ -81,14 +83,18 @@ describe("chord diagram strip (English)", () => {
     );
   });
 
-  it("opens a diagram popover when a chord in the sheet is focused", async () => {
-    await browser.execute(() => {
-      const chord = document.querySelector<HTMLElement>(
-        '[data-testid="song-pane"] bdi.chord[data-chord]',
+  it("opens a diagram popover when Tab reaches a chord in the sheet", async () => {
+    let onChord = false;
+    for (let press = 0; press < TAB_CAP && !onChord; press++) {
+      await browser.keys("Tab");
+      onChord = await browser.execute(
+        (sel: string) => document.activeElement?.matches(sel) === true,
+        CHORD,
       );
-      if (chord === null) throw new Error("no focusable chord in the sheet");
-      chord.focus();
-    });
+    }
+    if (!onChord) {
+      throw new Error(`no chord was focused after ${TAB_CAP} Tab presses`);
+    }
     const pop = $('[role="tooltip"][data-chord-popover]');
     await pop.waitForExist({ timeout: 10_000 });
     await expect(pop.$("svg")).toExist();
