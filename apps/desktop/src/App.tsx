@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildExportDocument,
+  chordDiagram,
   documentToText,
   importText,
   parseSong,
@@ -14,7 +15,6 @@ import type {
   SongModel,
 } from "chord-core";
 import { SongView } from "chord-render";
-import { chordDiagram } from "chord-core";
 import styles from "./App.module.css";
 import { AddToSetlistDialog } from "./components/AddToSetlistDialog";
 import { AiImportDialog } from "./components/AiImportDialog";

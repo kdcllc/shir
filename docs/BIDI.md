@@ -182,14 +182,24 @@ dir="ltr">`; the chord name in its caption sits in `<bdi dir="ltr">`.
   left edge with the chord's left edge, an RTL line aligns its right edge with the chord's right edge.
   The result is then clamped to `0 .. song width - popover width`, so a line-initial chord never pushes
   the popover outside the song box. Only `left` and `top` change, so no chord box moves (the B4 overlap
-  pass is unaffected).
-- `DiagramStrip` (`DiagramStrip.tsx`) renders a `<section dir="ltr">` that isolates its bidi context.
-  The screen strip (`variant="screen"`) is chrome. In the app, `SongDiagrams.module.css` makes it follow
-  the interface direction, so the first chord sits at the inline start; each diagram and caption stays
-  `dir="ltr"` inside it. The print strip (`variant="print"`, mounted by `PrintDocument` per song) is a
-  separate element with no such override, so it stays laid out LTR.
+  pass is unaffected). The popover position has a single writer: the layout effect only computes it
+  into state, and React's `style` applies it. `left` is physical by design, because it is computed
+  from physical client rects and a logical inset would mirror it on right-to-left songs.
+- `DiagramStrip` (`DiagramStrip.tsx`) renders a `<section>` with no `dir`, so it follows the
+  surrounding direction; `unicode-bidi: isolate` (`DiagramStrip.module.css`) isolates its bidi
+  context. The cards inherit that direction, so in RTL the first card is on the right and the
+  Previous (‹) and Next (›) voicing buttons mirror. Inside a card only `figure[data-chord-diagram]`
+  and the chord-name `<bdi dir="ltr">` are forced LTR.
+- The screen strip (`variant="screen"`) is chrome, and `DiagramStrip.module.css` also hides it in
+  print on its own, without `SongView` CSS. In the app it follows the interface direction.
+- The print strip (`variant="print"`, mounted by `PrintDocument` per song) follows the song
+  direction: for a song whose resolved direction (`ExportSong.direction`) is `rtl`, `PrintDocument`
+  wraps it in `dir="rtl"`, even under an English interface; otherwise it follows the print root's
+  document direction.
 - Checks: `packages/chord-render/bidi/diagrams.bidi.ts` (figure `dir`, popover clamping for RTL and LTR
-  lines, print media hiding the screen strip and popover and showing the print strip).
+  lines and its computed `left`, print media hiding the screen strip and popover and showing the print
+  strip, a screen strip alone not printing, and card order and Previous/Next order in RTL and LTR;
+  `harness/strip.html` loads the strip without `SongView` CSS).
 
 ## Direction detection
 
@@ -276,7 +286,8 @@ pnpm --filter chord-render test:bidi
 
 - `test:bidi` runs Playwright (`packages/chord-render/playwright.config.ts`) against a Vite harness
   (`vite.harness.config.ts`, `127.0.0.1:1421`, local files only) in `chromium` and `webkit`. Specs
-  are `packages/chord-render/bidi/*.bidi.ts`.
+  are `packages/chord-render/bidi/*.bidi.ts`. `SHIR_BIDI_PORT` overrides the port, and Playwright
+  never reuses a server that is already running (`reuseExistingServer: false`).
 - Checklist items 1–6 (textContent equality, anchor edge within 2px, no overlap including resize
   re-runs, mixed word order, wrap, print CSS), plus B1, B6 and B10 checks and harness self-tests.
   Checklist 2's end-of-line rule: a chord at the end of the line aligns with the visual inline-end of

@@ -64,6 +64,35 @@ describe("chordDiagram", () => {
     }
   });
 
+  it("keeps the thumb fingering", () => {
+    const fingers = chordDiagram("C6")?.voicings.map((v) => v.fingers);
+    expect(fingers).toContainEqual(["T", 0, 3, 2, 4, 1]);
+  });
+
+  it("keeps the upstream voicing order", () => {
+    // Upstream lists the four-string F first, ahead of the full barre.
+    expect(chordDiagram("F")?.voicings[0]?.frets).toEqual([-1, -1, 3, 2, 1, 1]);
+  });
+
+  it("returns deeply frozen results", () => {
+    const d = chordDiagram("F");
+    const barred = d?.voicings.find((v) => v.barres.length > 0);
+    if (!d || !barred) throw new Error("no barred F voicing");
+    for (const o of [
+      d,
+      d.voicings,
+      barred,
+      barred.frets,
+      barred.fingers,
+      barred.barres,
+      barred.barres[0],
+    ])
+      expect(Object.isFrozen(o)).toBe(true);
+    expect(() => {
+      (barred.fingers as number[])[0] = 4;
+    }).toThrow(TypeError);
+  });
+
   it("memoization returns identical results", () => {
     expect(chordDiagram("Em")).toBe(chordDiagram("Em"));
     expect(chordDiagram("Q")).toBeNull();

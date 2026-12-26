@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { parseSong } from "chord-core";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup } from "@testing-library/react";
@@ -67,7 +68,21 @@ describe("redirect and screenshots", () => {
     expect(html).toContain("<noscript>");
     expect(html).toContain("location.replace");
   });
+
+  it("pins the root redirect page to the neutral en/ltr fallback", () => {
+    const html = readFileSync(resolve(SITE, "index.html"), "utf8");
+    expect(html.match(/<html[^>]*>/g)).toEqual(['<html lang="en" dir="ltr">']);
+  });
 });
+
+const sectionLabels = () =>
+  [...document.querySelectorAll('[data-line="section"]')].map(
+    (el) => el.textContent,
+  );
+const songTitle = (lang: "en" | "he") =>
+  parseSong(
+    readFileSync(resolve(SITE, `src/app/demo/demo.${lang}.cho`), "utf8"),
+  ).song.title;
 
 describe("demo", () => {
   it("transposes and shows capo shapes", () => {
@@ -92,11 +107,31 @@ describe("demo", () => {
     expect(
       chord?.closest("[dir=ltr]") ?? chord?.getAttribute("dir"),
     ).toBeTruthy();
-    expect(document.body.textContent).toContain("דרך הפנס".slice(0, 3));
-    const text = document.body.textContent ?? "";
-    expect(text).toContain("בית");
-    expect(text).toContain("פזמון");
-    expect(text).not.toMatch(/verse|chorus/i);
+    expect(sectionLabels()).toEqual(["בית", "פזמון"]);
+    expect(songTitle("he")).toBe("דרך הפנס");
+    expect(document.getElementById("demo-title")?.textContent).toBe(
+      DICTS.he["demo.title"],
+    );
+    expect(document.body.textContent).not.toMatch(/verse|chorus/i);
+  });
+
+  it("labels the English sections and title", () => {
+    render(<Demo lang="en" />);
+    expect(sectionLabels()).toEqual(["Verse", "Chorus"]);
+    expect(songTitle("en")).toBe("Lantern Road");
+    expect(document.getElementById("demo-title")?.textContent).toBe(
+      DICTS.en["demo.title"],
+    );
+  });
+
+  it("removes the empty band above the first section label", () => {
+    const css = readFileSync(resolve(SITE, "src/app/styles/site.css"), "utf8");
+    expect(css).toMatch(
+      /\.demo-sheet \[data-line="empty"\]:first-child \+ \[data-line="section"\] \{\s*margin-block-start: 0;\s*\}/,
+    );
+    expect(css).toMatch(
+      /\.demo-sheet \[data-line="empty"\]:first-child \{\s*display: none;\s*\}/,
+    );
   });
 });
 

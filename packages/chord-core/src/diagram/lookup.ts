@@ -3,7 +3,12 @@ import { songChords } from "../edit";
 import type { SongModel } from "../model";
 import guitarData from "./guitar.json" with { type: "json" };
 import { dbKeyForNote, dbSuffixFor } from "./names";
-import type { ChordDiagramData, ChordVoicing, DiagramBarre } from "./types";
+import type {
+  ChordDiagramData,
+  ChordFinger,
+  ChordVoicing,
+  DiagramBarre,
+} from "./types";
 
 /** Pinned chords-db commit the vendored data comes from. */
 export const CHORDS_DB_COMMIT = "43f8b4a7ba7b61b90bb48f8721ae918a4f421d64";
@@ -29,6 +34,28 @@ function findEntry(key: string, suffix: string): RawEntry | undefined {
   return CHORDS[key]?.find((e) => e.suffix === suffix);
 }
 
+function toFinger(f: number | string): ChordFinger {
+  switch (f) {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case "T":
+      return f;
+    default:
+      return 0;
+  }
+}
+
+/** Freezes a value and everything reachable from it (memoized results are shared). */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null) {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 function convertVoicing(raw: RawVoicing): ChordVoicing {
   const pressed = raw.frets.filter((f) => f > 0);
   const maxFret = pressed.length > 0 ? Math.max(...pressed) : 0;
@@ -49,7 +76,7 @@ function convertVoicing(raw: RawVoicing): ChordVoicing {
   }
   return {
     frets: raw.frets.map(rel),
-    fingers: raw.fingers.map((f) => (typeof f === "number" ? f : 0)),
+    fingers: raw.fingers.map(toFinger),
     baseFret,
     barres,
     capo: raw.capo === true,
@@ -94,7 +121,7 @@ const memo = new Map<string, ChordDiagramData | null>();
 /** Guitar fingerings for a chord symbol, or null when unknown. Offline, synchronous. */
 export function chordDiagram(chord: string): ChordDiagramData | null {
   if (memo.has(chord)) return memo.get(chord) ?? null;
-  const result = resolve(chord);
+  const result = deepFreeze(resolve(chord));
   memo.set(chord, result);
   return result;
 }

@@ -1400,15 +1400,21 @@ state is stored as `{"strip":"shown"|"hidden"}` in `shir.diagrams`
 (`diagramPrefs.ts`; shown by default, also when the value is missing or
 malformed). A song without chords renders no strip. The voicing choice per
 chord lasts for the session. The strip follows the interface direction (first
-chord at the inline start); each diagram and caption stays `dir="ltr"`. The
-editor preview has neither strip nor popovers.
+chord at the inline start); each diagram, with the chord name under it, stays
+`dir="ltr"`, while the voicing buttons and the `Voicing n of total` caption
+inherit the strip's direction, so in Hebrew `‹` and `›` mirror. The editor
+preview has neither strip nor popovers.
 
 Hovering or focusing a chord in the song sheet opens a diagram popover
 (`chordPopover` on `SongView`, with `chordDiagram` as the lookup).
 
 Print and PDF (single song or setlist) add a print strip to each song, after the
 header and before the sheet, exactly when the strip is shown; the screen strip
-and the popovers are chrome and stay hidden in print. Word export is unchanged.
+and the popovers are chrome and stay hidden in print. The print strip of a song
+whose resolved direction is right-to-left (the song's own direction, else the
+first strong lyric character) is right-to-left, even under an English interface,
+so a Hebrew song without a direction directive prints right-to-left; otherwise
+the strip follows the document direction. Word export is unchanged.
 
 ## About and updates
 
@@ -1425,10 +1431,13 @@ is ignored; installing downloads, then restarts the app.
 
 The startup check runs once per app run, 5000 ms after mount, only when
 `shir.updates` has `autoCheck` on (the default) and `navigator.webdriver` is not
-true. It is silent: an error returns to idle and is logged through the webview
-error log. When it finds an update, a dismissible banner (`update-banner`) offers
-`update-banner-view`, which opens the dialog. The checkbox state is stored as
-`{"autoCheck":true|false}` in `shir.updates` (`updatePrefs.ts`).
+true. The web test harness may set `window.__SHIR_STARTUP_DELAY_MS__` to shorten
+the delay; `useUpdates.ts` reads it (at most 5000 ms, timing only), and only the
+web harness (`apps/desktop/web/stub.ts`) sets it. The check is silent: an error
+returns to idle and is logged through the webview error log. When it finds an
+update, a dismissible banner (`update-banner`) offers `update-banner-view`, which
+opens the dialog. The checkbox state is stored as `{"autoCheck":true|false}` in
+`shir.updates` (`updatePrefs.ts`).
 
 The updater plugin is registered only when `SHIR_NO_UPDATE_CHECK` is not `1`
 and `SHIR_SMOKE` is not `1` (`updater_enabled` in `lib.rs`), so end-to-end runs

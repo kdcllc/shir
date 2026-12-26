@@ -143,3 +143,87 @@ for (const [name, src] of [
     }
   });
 }
+
+// harness/strip.html loads DiagramStrip alone: no SongView CSS, so no global chrome rule.
+async function openStrip(
+  page: Page,
+  dir: "rtl" | "ltr",
+  variant: "screen" | "print",
+): Promise<void> {
+  await page.goto(`/strip.html?dir=${dir}&variant=${variant}`);
+  await expect(page.locator("[data-diagram-card] svg").first()).toBeAttached();
+}
+
+test("a screen strip alone is not printed", async ({ page }) => {
+  await openStrip(page, "ltr", "screen");
+  const strip = page.locator('[data-diagram-strip="screen"]');
+  await expect(strip).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(strip).toBeHidden();
+});
+
+for (const variant of ["screen", "print"] as const) {
+  for (const dir of ["rtl", "ltr"] as const) {
+    test(`${variant} strip flows ${dir}; each diagram stays ltr`, async ({
+      page,
+    }) => {
+      await openStrip(page, dir, variant);
+      if (variant === "print") await page.emulateMedia({ media: "print" });
+      const cards = page.locator("[data-diagram-card]");
+      const first = await cards.nth(0).boundingBox();
+      const second = await cards.nth(1).boundingBox();
+      if (!first || !second) throw new Error("cards not laid out");
+      expect(first.y).toBe(second.y);
+      if (dir === "rtl") expect(first.x).toBeGreaterThan(second.x);
+      else expect(first.x).toBeLessThan(second.x);
+      for (const el of await page.locator("figure[data-chord-diagram]").all()) {
+        await expect(el).toHaveCSS("direction", "ltr");
+      }
+    });
+  }
+}
+
+// The voicing buttons are UI chrome: they mirror with the interface direction (B8).
+for (const dir of ["rtl", "ltr"] as const) {
+  test(`${dir}: Previous and Next voicing buttons follow the direction`, async ({
+    page,
+  }) => {
+    await openStrip(page, dir, "screen");
+    const card = page.locator("[data-diagram-card]").first();
+    const previous = await card
+      .getByRole("button", { name: "Previous voicing" })
+      .boundingBox();
+    const next = await card
+      .getByRole("button", { name: "Next voicing" })
+      .boundingBox();
+    if (!previous || !next) throw new Error("buttons not laid out");
+    if (dir === "rtl") expect(previous.x).toBeGreaterThan(next.x);
+    else expect(previous.x).toBeLessThan(next.x);
+  });
+}
+
+test("the popover left is the clamped chord edge", async ({ page }) => {
+  await openDiagrams(page);
+  const chords = page.locator("[data-song] [data-chord]");
+  const n = await chords.count();
+  expect(n).toBeGreaterThan(0);
+  for (let i = 0; i < n; i++) {
+    await chords.nth(i).focus();
+    const r = await page.evaluate(() => {
+      const song = document.querySelector<HTMLElement>("[data-song]")!;
+      const chord = document.activeElement!;
+      const tip = document.querySelector<HTMLElement>("[data-chord-popover]")!;
+      const s = song.getBoundingClientRect();
+      const c = chord.getBoundingClientRect();
+      const line = chord.closest("[data-line]")!;
+      const rtl = getComputedStyle(line).direction === "rtl";
+      const w = tip.offsetWidth;
+      const x = rtl ? c.right - s.left - w : c.left - s.left;
+      return {
+        left: parseFloat(tip.style.left),
+        expected: Math.max(0, Math.min(x, song.clientWidth - w)),
+      };
+    });
+    expect(Math.abs(r.left - r.expected)).toBeLessThan(0.5);
+  }
+});

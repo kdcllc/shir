@@ -329,6 +329,7 @@ jobs:
           if [ -n "$GPG_PRIVATE_KEY" ]; then
             printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
             pass_file="$RUNNER_TEMP/gpg-pass"
+            trap 'rm -f "$pass_file"' EXIT
             printf '%s' "$GPG_PASSPHRASE" > "$pass_file"
             gpg --batch --yes --pinentry-mode loopback --passphrase-file "$pass_file" --armor --detach-sign --output release-assets/SHA256SUMS.txt.asc release-assets/SHA256SUMS.txt
             rm -f "$pass_file"

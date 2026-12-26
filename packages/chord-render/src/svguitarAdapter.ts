@@ -14,7 +14,7 @@ export interface SvguitarChord {
 
 /**
  * Converts a chord-core voicing to svguitar input (svguitar string 1 = high E). Muted strings
- * become "x", open strings fret 0, finger numbers become text labels. A finger already drawn
+ * become "x", open strings fret 0, finger numbers and the thumb ("T") become text labels. A finger already drawn
  * by a barre is not repeated.
  */
 export function toSvguitarChord(voicing: ChordVoicing): SvguitarChord {
@@ -43,7 +43,9 @@ export function toSvguitarChord(voicing: ChordVoicing): SvguitarChord {
     if (covered) return;
     const finger = voicing.fingers[i] ?? 0;
     fingers.push(
-      finger > 0 ? [string, fret, { text: String(finger) }] : [string, fret],
+      finger === "T" || finger > 0
+        ? [string, fret, { text: String(finger) }]
+        : [string, fret],
     );
   });
   return { fingers, barres, position: voicing.baseFret };

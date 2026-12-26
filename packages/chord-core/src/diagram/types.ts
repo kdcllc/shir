@@ -6,12 +6,15 @@ export interface DiagramBarre {
   toString: number;
 }
 
+/** Fretting finger: 0 = none, 1-4 = finger, "T" = thumb. */
+export type ChordFinger = 0 | 1 | 2 | 3 | 4 | "T";
+
 /** One fingering of a chord. */
 export interface ChordVoicing {
   /** 6 entries, index 0 = low E ... 5 = high E; -1 muted, 0 open, n = fret relative to `baseFret` (1-based). */
   frets: readonly number[];
-  /** 6 entries, 0 = none, 1-4. */
-  fingers: readonly number[];
+  /** 6 entries, 0 = none, 1-4 = finger, "T" = thumb. */
+  fingers: readonly ChordFinger[];
   /** First fret shown, >= 1. */
   baseFret: number;
   barres: readonly DiagramBarre[];
@@ -29,6 +32,6 @@ export interface ChordDiagramData {
   dbSuffix: string;
   /** True when a slash chord fell back to its base chord. */
   bassIgnored: boolean;
-  /** Non-empty, chords-db voicing order. */
+  /** Non-empty, upstream chords-db array order. */
   voicings: readonly ChordVoicing[];
 }

@@ -2,13 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import data from "./guitar.json" with { type: "json" };
-import provenance from "./guitar.provenance.json";
+import provenance from "./guitar.provenance.json" with { type: "json" };
 import { CHORDS_DB_COMMIT, chordDiagram } from "./lookup";
 import { DB_KEYS } from "./names";
 
 interface Entry {
   suffix: string;
-  voicings: { frets: number[]; fingers: number[] }[];
+  voicings: { frets: number[]; fingers: (number | string)[] }[];
 }
 const chords = (data as unknown as { chords: Record<string, Entry[]> }).chords;
 
@@ -43,6 +43,13 @@ describe("vendored chords-db data", () => {
         }
   });
 
+  it("keeps at least one thumb fingering", () => {
+    const thumbs = Object.values(chords)
+      .flatMap((list) => list.flatMap((e) => e.voicings))
+      .filter((v) => v.fingers.includes("T"));
+    expect(thumbs.length).toBeGreaterThan(0);
+  });
+
   it("every resolved voicing has clean numeric fields", () => {
     let count = 0;
     for (const key of DB_KEYS) {
@@ -57,7 +64,7 @@ describe("vendored chords-db data", () => {
           count++;
           for (const f of v.fingers) {
             expect(
-              Number.isInteger(f) && f >= 0 && f <= 4,
+              f === "T" || (Number.isInteger(f) && f >= 0 && f <= 4),
               `${symbol} finger ${String(f)}`,
             ).toBe(true);
           }

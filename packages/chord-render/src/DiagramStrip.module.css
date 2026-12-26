@@ -3,7 +3,6 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-block: 0.75rem;
-  direction: ltr;
   unicode-bidi: isolate;
 }
 
@@ -39,6 +38,11 @@
   .print {
     display: flex;
     color: #000;
+  }
+
+  /* The screen strip is chrome: hidden even where SongView CSS is not loaded. */
+  .strip[data-diagram-strip="screen"] {
+    display: none !important;
   }
 
   .card {

@@ -119,7 +119,10 @@ describe("G2 contract: API names documented", () => {
 describe("G2 contract: fixtures", () => {
   it("FIXTURE_NAMES is still exactly the 8 G1 names", () => {
     const src = read("packages/test-fixtures/src/index.ts");
-    const m = /export const FIXTURE_NAMES = \[([\s\S]*?)\] as const/.exec(src);
+    const m =
+      /export const FIXTURE_NAMES = (?:Object\.freeze\()?\[([\s\S]*?)\] as const\)?/.exec(
+        src,
+      );
     const names = [...(m?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((x) => x[1]);
     expect(names).toEqual([
       "he_plain",

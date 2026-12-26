@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { chordDiagram } from "chord-core";
 import type { SongLine, SongModel } from "chord-core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ChordPopoverConfig } from "./ChordPopover";
 import { SongView } from "./SongView";
 
@@ -212,6 +212,36 @@ describe("SongView chordPopover", () => {
     fireEvent.pointerEnter(chords[1]!);
     fireEvent.pointerLeave(chords[1]!);
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it.each([
+    ["clamps to the song's right edge", 250, 220],
+    ["clamps to zero", -40, 0],
+    ["keeps an in-range position", 100, 100],
+  ])("popover left %s", (_name, chordLeft, expected) => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const x = this.hasAttribute("data-chord") ? chordLeft : 0;
+        return new DOMRect(x, 0, 10, 10);
+      });
+    const width = vi
+      .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+      .mockReturnValue(80);
+    const client = vi
+      .spyOn(Element.prototype, "clientWidth", "get")
+      .mockReturnValue(300);
+    try {
+      const { container } = render(
+        <SongView song={song} chordPopover={popover} />,
+      );
+      fireEvent.focus(container.querySelector("[data-chord]")!);
+      expect(screen.getByRole("tooltip").style.left).toBe(`${expected}px`);
+    } finally {
+      rect.mockRestore();
+      width.mockRestore();
+      client.mockRestore();
+    }
   });
 
   it("does not change chord-box padding (B4) when a popover opens", () => {

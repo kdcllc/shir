@@ -71,4 +71,25 @@ describe("PrintDocument", () => {
     );
     expect(off.container.querySelector("[data-diagram-strip]")).toBeNull();
   });
+
+  it("marks the print strip right-to-left for a right-to-left song only", () => {
+    const doc = docOf("T", [
+      inlineEntry("{meta: direction rtl}\n[Am]שלום [G]לכם\n"),
+      inlineEntry("[Am]שלום [G]לכם\n"),
+      inlineEntry("[Am]two [G]words\n"),
+    ]);
+    const { container } = render(
+      <PrintDocument
+        doc={doc}
+        cover={false}
+        diagrams
+        labels={LABELS}
+        meta={{ ...META, lang: "en", dir: "ltr" }}
+      />,
+    );
+    const dirs = [
+      ...container.querySelectorAll('[data-diagram-strip="print"]'),
+    ].map((el) => el.parentElement?.getAttribute("dir"));
+    expect(dirs).toEqual(["rtl", "rtl", null]);
+  });
 });

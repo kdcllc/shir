@@ -1,12 +1,15 @@
+import { lazy, Suspense } from "react";
 import { t } from "../i18n";
 import type { Lang } from "../screenshots";
-import { Demo } from "./Demo";
 import { Downloads, PrimaryDownload } from "./Downloads";
 import type { DownloadsProps } from "../useDownloads";
 import { Features } from "./Features";
 import { pagePath } from "../paths";
 import { Layout } from "./Layout";
 import { Rich } from "./Rich";
+
+// The demo pulls in chord-core, chord-render and the diagram data: load it on demand.
+const Demo = lazy(() => import("./Demo").then((m) => ({ default: m.Demo })));
 
 export type PageProps = Omit<DownloadsProps, "lang"> & { lang: Lang };
 
@@ -25,7 +28,9 @@ export function Landing(props: PageProps) {
           </a>
         </div>
       </section>
-      <Demo lang={lang} />
+      <Suspense fallback={<div className="demo demo-fallback" />}>
+        <Demo lang={lang} />
+      </Suspense>
       <Features lang={lang} />
       <Downloads {...props} />
       <section id="privacy" aria-labelledby="privacy-title">

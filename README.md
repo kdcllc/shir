@@ -123,7 +123,8 @@ also runs lint, typecheck, stylelint, check:samples, format check, `cargo fmt --
 `cargo clippy -D warnings`, the Playwright browser install (cached), `pnpm --filter chord-render
 test:bidi` and the desktop Playwright checks (`pnpm --filter desktop test:web`). All then run a
 debug Tauri build (`pnpm tauri build --debug --no-bundle` on pull requests, with bundles on
-pushes and manual runs) and the platform's launch smoke (including macOS). On Linux only it runs the WebdriverIO
+pushes and manual runs, where macOS bundles only the `.app` with `--bundles app`) and the platform's
+launch smoke (including macOS). On Linux only it runs the WebdriverIO
 E2E (`pnpm test:e2e`, with `webkit2gtk-driver`, generated `he_IL`/`en_US` locales and
 `tauri-driver` pinned to 2.1.0). Debug bundles are uploaded when they were built.
 
@@ -144,15 +145,18 @@ and publishes them; runs are serialized (concurrency group `release`; a run in p
   create them once with `gh label create release:major` (and `release:minor`, `release:patch`).
 - **Builds** — five native runners, one per target: `windows-latest` (x64), `windows-11-arm`
   (arm64), `ubuntu-22.04` (x86_64), `ubuntu-22.04-arm` (aarch64) and `macos-latest` (universal dmg).
-  Each job first checks that `rustc`'s host triple matches the target, then runs
-  `pnpm tauri build --bundles <nsis|appimage|app,dmg> --config <file>` (macOS adds `--target universal-apple-darwin`). The version is injected through that
+  Each job first checks that `rustc`'s host triple is the expected one (on the macOS runner it is
+  `aarch64-apple-darwin`), then runs `pnpm tauri build --bundles <nsis|appimage|app,dmg> --config <file>`
+  (macOS adds `--target universal-apple-darwin`). The version is injected through that
   generated config file, so nothing is committed back to the repository.
 - **Publishing** — the release is tagged `vX.Y.Z` at the released commit, marked Latest, and has the
   installers plus `SHA256SUMS.txt`, the updater `.sig` files, `latest.json` and, when GPG signing
   is configured, `SHA256SUMS.txt.asc`. The release notes contain install instructions and the
   checksums, together with GitHub-generated notes. Signing is gated on secrets (Windows PFX, Apple,
-  GPG); without them the workflow warns and ships unsigned or ad-hoc signed builds, and the updater
-  signing key is required. See [`docs/SIGNING.md`](docs/SIGNING.md).
+  GPG); without them the workflow still ships, with unsigned Windows installers, ad-hoc signed (not
+  notarized) macOS builds and no checksum signature (Linux AppImages are not code-signed), and it
+  emits a `::warning::` annotation for each skipped signature. The updater signing key is required.
+  See [`docs/SIGNING.md`](docs/SIGNING.md).
 - **Recovery** — a failed run publishes nothing, and a leftover draft release for the same tag is
   deleted before the release is created; a published release is never deleted automatically. To roll
   back a bad release, delete the release (`gh release delete vX.Y.Z`) and then its tag
@@ -163,8 +167,9 @@ and publishes them; runs are serialized (concurrency group `release`; a run in p
 ## Site (GitHub Pages)
 
 `.github/workflows/pages.yml` builds `apps/site` (`pnpm --filter site build`) and deploys it to
-<https://kdcllc.github.io/shir/> on pushes to `main` that touch the site or packages, after a
-`Release`, and on manual dispatch. Repository Pages must use the "GitHub Actions" source. The site's
+<https://kdcllc.github.io/shir/> on pushes to `main` that touch `apps/site/**`, `packages/**`,
+`pnpm-lock.yaml` or `.github/workflows/pages.yml`, after a `Release`, and on manual dispatch.
+Repository Pages must use the "GitHub Actions" source. The site's
 screenshots are regenerated with `pnpm --filter desktop screenshots`.
 
 ## Bidi tests

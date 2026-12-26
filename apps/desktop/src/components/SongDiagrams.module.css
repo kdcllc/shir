@@ -14,13 +14,6 @@
   font-size: 0.95rem;
 }
 
-/* The strip follows the interface direction (first chord at the inline start);
-   each diagram and caption stays dir="ltr" inside it. */
-.body [data-diagram-strip] {
-  direction: inherit;
-  unicode-bidi: normal;
-}
-
 @media print {
   .root {
     display: none !important;

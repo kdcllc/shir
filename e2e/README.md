@@ -18,6 +18,9 @@ profile, so the suite never reads or writes the user's real data.
   (check with `locale -a | grep -i he_IL`). Without it WebKitGTK reports en-US and
   "starts in Hebrew on a fresh profile" fails. A VS Code snap terminal can hide this, as the snap sets `LOCPATH`.
 
+Real-app runs must be headless: always start the suite, or any launch of the app binary,
+under `xvfb-run -a`.
+
 A missing `tauri-driver` or `WebKitWebDriver` stops the run at once with one line naming
 the tool and its install command.
 
@@ -31,6 +34,10 @@ xvfb-run -a pnpm test:e2e
 `pnpm --filter e2e test` is different: it runs only the driver-free unit tests of the
 harness helpers (`src/*.test.ts`, vitest) and never starts WebdriverIO, tauri-driver or the
 app. Root `pnpm test` runs it. The WebdriverIO specs are `specs/*.e2e.ts`.
+
+There are no automatic retries (`specFileRetries` is not set), so a flake fails the run.
+On 2026-12-26 three consecutive `xvfb-run -a pnpm test:e2e` runs passed: 9 of 9 spec files
+and 38 of 38 tests in each.
 
 ## How a launch gets its environment
 
@@ -55,17 +62,25 @@ hard-coded copies.
 
 ## Specs
 
-| Spec               | Covers                                                                                                                                                                        |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `locale.e2e.ts`    | first-launch detection, toggle, persistence, mirroring                                                                                                                        |
-| `direction.e2e.ts` | song direction and the `+` transpose glyph inside the Hebrew UI                                                                                                               |
-| `library.e2e.ts`   | language filter, artist sort, persistence across a restart                                                                                                                    |
-| `editor.e2e.ts`    | g7 F19 (real double-click) and F54 (picker vs Add section)                                                                                                                    |
-| `setlists.e2e.ts`  | setlist core flow: create, add two songs, reorder, transpose/capo, persistence after a restart, duplicate, song-delete cascade, delete duplicate                              |
-| `print.e2e.ts`     | g7 F28: print rules unwrapped in the real WebKitGTK cascade; chrome hidden, lyrics visible (English and Hebrew UI)                                                            |
-| `diagrams.e2e.ts`  | chord diagram strip: one diagram per distinct chord, transpose changes the caption, popover on a focused chord, hide and restore across a restart, RTL strip with LTR figures |
-| `about.e2e.ts`     | About dialog: no update banner after launch, app version, automatic check on by default and off after a restart, Escape closes, Hebrew title                                  |
-| `ai-import.e2e.ts` | Import with AI paste-back: attach prompt, copy result, a two-song reply reviewed and saved, Hebrew chord rendered as an LTR symbol                                            |
+| Spec               | Covers                                                                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `locale.e2e.ts`    | first-launch detection, toggle, persistence, mirroring                                                                                                                                 |
+| `direction.e2e.ts` | song direction and the `+` transpose glyph inside the Hebrew UI                                                                                                                        |
+| `library.e2e.ts`   | language filter, artist sort, persistence across a restart                                                                                                                             |
+| `editor.e2e.ts`    | g7 F19 (real double-click) and F54 (picker vs Add section)                                                                                                                             |
+| `setlists.e2e.ts`  | setlist core flow: create, add two songs, reorder, transpose/capo, persistence after a restart, duplicate, song-delete cascade, delete duplicate                                       |
+| `print.e2e.ts`     | g7 F28: print rules unwrapped in the real WebKitGTK cascade; chrome hidden, lyrics visible (English and Hebrew UI)                                                                     |
+| `diagrams.e2e.ts`  | chord diagram strip: one diagram per distinct chord, transpose changes the caption, popover on a chord reached with Tab, hide and restore across a restart, RTL strip with LTR figures |
+| `about.e2e.ts`     | About dialog: no update banner after launch, app version, automatic check on by default and off after a restart, Escape closes, Hebrew title                                           |
+| `ai-import.e2e.ts` | Import with AI paste-back: attach prompt, copy result, a two-song reply reviewed and saved, Hebrew chord rendered as an LTR symbol                                                     |
+
+## Update banner coverage
+
+No real-app spec shows the update banner. The startup check is disabled for e2e
+(`SHIR_NO_UPDATE_CHECK=1` leaves the updater plugin unregistered), and showing the banner
+here would need a production hook or a network call. `about.e2e.ts` asserts that no banner
+appears. The banner and its hiding in print are covered on the built frontend, in Chromium
+and WebKit, by `apps/desktop/web/g13.web.ts`.
 
 ## F39 (Paste from the real clipboard): not added
 

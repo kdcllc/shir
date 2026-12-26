@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { KEYED, openApp, openSong } from "./stub";
+import { enableStartupUpdate, KEYED, openApp, openSong } from "./stub";
 
 /** window.print is a no-op so the print root stays mounted for inspection. */
 async function stubPrint(page: Page): Promise<void> {
@@ -66,27 +66,40 @@ test.describe("g13 combined UI (built frontend)", () => {
     await expect(page.getByTestId("about-install")).toBeVisible();
   });
 
+  test("print media hides the banner and the About dialog without an export", async ({
+    page,
+  }) => {
+    await enableStartupUpdate(page);
+    await openApp(page);
+    const banner = page.getByTestId("update-banner");
+    await expect(banner).toBeVisible({ timeout: 2_000 });
+    await page.getByTestId("about-open").click();
+    const about = page.getByTestId("about-dialog");
+    await expect(about).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+    for (const el of [banner, about]) {
+      await expect(el).toBeHidden();
+      // A child of a hidden box keeps its own display, so read the chrome box.
+      expect(
+        await el.evaluate(
+          (n) => getComputedStyle(n.closest("[data-ui-chrome]") ?? n).display,
+        ),
+      ).toBe("none");
+    }
+  });
+
   test("print media hides screen chrome and shows the print strip", async ({
     page,
   }) => {
     await stubPrint(page);
-    await page.addInitScript(() => {
-      // The startup check is skipped under automation; let it run here.
-      Object.defineProperty(Navigator.prototype, "webdriver", {
-        get: () => false,
-      });
-      (window as unknown as Record<string, unknown>).__SHIR_UPDATE__ = {
-        version: "9.9.9",
-        date: "2026-01-01T00:00:00Z",
-        body: "Notes",
-      };
-    });
+    await enableStartupUpdate(page);
     await openApp(page);
     await openSong(page, KEYED.title);
-    await page.getByTestId("song-diagrams").waitFor();
-    // Mount the banner (startup check at 5 s) and the About dialog on screen first.
+    // Mount the banner (startup check, delay shortened) and the About dialog first.
+    // The timeout is below the 5 s default delay, so a real wait fails here.
     const banner = page.getByTestId("update-banner");
-    await expect(banner).toBeVisible({ timeout: 15_000 });
+    await expect(banner).toBeVisible({ timeout: 2_000 });
+    await page.getByTestId("song-diagrams").waitFor();
     await page.getByTestId("about-open").click();
     const about = page.getByTestId("about-dialog");
     await expect(about).toBeVisible();
