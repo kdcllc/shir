@@ -55,6 +55,13 @@ describe("toSvguitarChord", () => {
     expect(c.fingers[5]).toEqual([1, 2, { text: "2" }]);
   });
 
+  it("labels a thumb finger T", () => {
+    const c = toSvguitarChord(
+      v({ frets: [1, 3, 2, 0, 1, 0], fingers: ["T", 3, 2, 0, 1, 0] }),
+    );
+    expect(c.fingers[0]).toEqual([6, 1, { text: "T" }]);
+  });
+
   it("passes baseFret > 1 as position with relative frets", () => {
     const c = toSvguitarChord(
       v({

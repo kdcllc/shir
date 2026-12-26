@@ -26,7 +26,7 @@ if (res.status !== 200) {
 const raw = Buffer.from(await res.arrayBuffer());
 const src = JSON.parse(raw.toString("utf8"));
 // Real schema at the pinned commit: { instrument: { keys, suffixes, ... }, chords: { <key>: [{ key, suffix, voicings }] } }
-// and voicings carry absolute frets (no baseFret, no `positions`). Voicings are kept in id order.
+// and voicings carry absolute frets (no baseFret, no `positions`). Voicings keep the upstream array order.
 const inst = src?.instrument;
 if (
   !inst ||
@@ -40,28 +40,23 @@ if (
   );
   process.exit(1);
 }
-/** @param {{ id?: unknown }} v */
-const idNum = (v) =>
-  Number(
-    String(v.id ?? "")
-      .split("/")
-      .pop(),
-  ) || 0;
+/**
+ * @typedef {{ id?: string, frets: number[], fingers: (number|string)[], barres?: number[], capo?: boolean }} RawVoicing
+ * @typedef {{ key: string, suffix: string, voicings: RawVoicing[] }} RawChord
+ */
 /** @type {Record<string, unknown[]>} */
 const chords = {};
 for (const [k, list] of Object.entries(src.chords)) {
-  chords[k] = list.map((/** @type {any} */ c) => ({
+  chords[k] = list.map((/** @type {RawChord} */ c) => ({
     key: c.key,
     suffix: c.suffix,
-    voicings: [...c.voicings]
-      .sort((x, y) => idNum(x) - idNum(y))
-      .map((/** @type {any} */ v) => {
-        /** @type {{ frets: unknown, fingers: unknown, barres?: unknown, capo?: boolean }} */
-        const o = { frets: v.frets, fingers: v.fingers };
-        if (v.barres && v.barres.length > 0) o.barres = v.barres;
-        if (v.capo) o.capo = true;
-        return o;
-      }),
+    voicings: c.voicings.map((/** @type {RawVoicing} */ v) => {
+      /** @type {RawVoicing} */
+      const o = { frets: v.frets, fingers: v.fingers };
+      if (v.barres && v.barres.length > 0) o.barres = v.barres;
+      if (v.capo) o.capo = true;
+      return o;
+    }),
   }));
 }
 const trimmed = { keys: inst.keys, suffixes: inst.suffixes, chords };
