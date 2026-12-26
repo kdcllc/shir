@@ -175,9 +175,11 @@ The export functions live in `packages/chord-core/src/export.ts`, with the `Expo
 The diagram code lives in `packages/chord-core/src/diagram/`. `chordDiagram` returns a `ChordDiagramData` (`chord`, `dbKey`, `dbSuffix`, `bassIgnored` and a non-empty `voicings` list) or `null`. Each `ChordVoicing` has `frets` and `fingers` (6 entries each, index 0 is the low E string), `baseFret`, `barres` (`DiagramBarre` values) and `capo`. `CHORDS_DB_COMMIT` is the pinned commit of the data.
 
 - **Data.** The fingerings are vendored from `lib/guitar.json` of tabsy-gr/chords-db at commit `43f8b4a7ba7b61b90bb48f8721ae918a4f421d64`, trimmed, with its license in `CHORDS-DB-LICENSE.txt` and the source in `guitar.provenance.json`. `scripts/diagrams/vendor-chords-db.mjs` regenerates it.
-- **Frets.** Frets are relative to `baseFret`, which is derived: 1 when no fret is above 4, else the lowest pressed fret. `-1` is muted and `0` is open. A thumb finger (`"T"`) becomes `0`.
+- **Frets.** Frets are relative to `baseFret`, which is derived: 1 when no fret is above 4, else the lowest pressed fret. `-1` is muted and `0` is open. Each finger (`ChordFinger`) is `0` (none), `1`-`4` or `"T"` (thumb); a thumb finger is kept as `"T"`, and chord-render labels it `T`.
 - **Names.** The root maps to a chords-db key in any enharmonic spelling (`DB_KEYS`: C, C#, D, Eb, E, F, F#, G, Ab, A, Bb, B). The suffix maps through the `SUFFIX_TO_DB` table, for example `m`, `min` and `-` to `minor`; `maj7`, `M7` and `Δ7` to `maj7`; `6/9` to `69`. A suffix outside the table gives `null`.
 - **Slash chords.** A slash chord uses the chords-db slash entry when one exists. Otherwise it falls back to the base chord and `bassIgnored` is `true`.
+- **Voicings.** `voicings` keeps the chords-db array order (the vendor script does not sort them), so the first voicing is the default; for example, the first voicing of `F` is `xx3211`.
+- **Results.** `chordDiagram` memoizes its results by chord text, and each result is deep-frozen because callers share it.
 
 ### Editing
 

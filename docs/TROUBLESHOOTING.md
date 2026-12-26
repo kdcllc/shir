@@ -57,6 +57,11 @@ xvfb-run -a scripts/smoke/smoke-launch.sh apps/desktop/src-tauri/target/debug/sh
 
 Set `SMOKE_TIMEOUT=<seconds>` to change the default 120 second limit.
 
+The script enforces the limit with GNU `timeout`, or else `gtimeout`. Without either it uses a
+`perl` wrapper that runs the binary in its own process group and, at the limit, sends TERM to the
+whole group and KILL 5 seconds later if it is still running (wrapper exit 124, reported as `smoke: FAIL - timeout`). The
+wrapper also forwards INT, TERM and HUP to the group and exits with 128+signal.
+
 ## `pnpm: command not found`
 
 The repo pins pnpm through the `packageManager` field in `package.json`. Enable Corepack so that
@@ -120,8 +125,10 @@ Setup and the run command are in [`e2e/README.md`](../e2e/README.md). Common fai
 
 ## macOS: "Shir is damaged" or "can't be opened"
 
-Release builds are unsigned unless the release was built with an Apple certificate, so Gatekeeper can
-refuse to open the app. Right-click the app and choose **Open**, or clear the quarantine flag:
+Release builds are ad-hoc signed (not notarized) unless the release was built with an Apple
+certificate, and notarization also needs `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID`. Without
+notarization Gatekeeper can refuse to open the app. Right-click the app and choose **Open**, or
+clear the quarantine flag:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Shir.app
