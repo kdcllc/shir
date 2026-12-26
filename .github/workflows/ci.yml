@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -131,8 +133,13 @@ jobs:
         run: pnpm tauri build --debug --no-bundle
 
       - name: Tauri debug build
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && runner.os != 'macOS'
         run: pnpm tauri build --debug
+
+      # macOS: bundle the .app only (no dmg) for the debug artifact.
+      - name: Tauri debug build (macOS, app bundle)
+        if: github.event_name != 'pull_request' && runner.os == 'macOS'
+        run: pnpm tauri build --debug --bundles app
 
       - name: Launch smoke (Linux)
         if: runner.os == 'Linux'

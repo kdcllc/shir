@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
   mkdirSync,
@@ -289,6 +289,139 @@ describe.skipIf(isWin)("smoke-launch.sh without GNU timeout", () => {
     expect(r.ms).toBeLessThan(10_000);
     expect(sleeperAlive()).toBe(false);
   }, 20_000);
+  it("escalates to KILL when the hung stub ignores TERM", () => {
+    const path = stub("ignoreTerm");
+    try {
+      const r = run(path, 2);
+      expect(r.status).toBe(1);
+      expect(r.out).toContain("smoke: FAIL - timeout");
+      // 2 s limit plus the 5 s grace: TERM alone did not end the stub.
+      expect(r.ms).toBeGreaterThanOrEqual(6_500);
+      expect(r.ms).toBeLessThan(15_000);
+      expect(spawnSync("pgrep", ["-f", path]).status).toBe(1);
+    } finally {
+      spawnSync("pkill", ["-KILL", "-f", path]);
+    }
+  }, 40_000);
+  it("kills the grandchildren of a hung stub that ignores TERM", () => {
+    const marker = `shir-grandchild-${process.pid}-${Date.now()}`;
+    const pgrep = spawnSync("bash", ["-c", "command -v pgrep"])
+      .stdout.toString()
+      .trim();
+    const path = join(dir, "grandchild.sh");
+    writeFileSync(
+      path,
+      [
+        "#!/bin/sh",
+        "trap '' TERM",
+        `bash -c 'exec -a ${marker} sleep 300' &`,
+        "sleep 1",
+        `${pgrep} -f '^${marker}' >/dev/null && echo GRANDCHILD_UP`,
+        "wait",
+        "",
+      ].join("\n"),
+    );
+    chmodSync(path, 0o755);
+    try {
+      const r = run(path, 2);
+      expect(r.status).toBe(1);
+      expect(r.out).toContain("smoke: FAIL - timeout");
+      // Precondition: the grandchild was running before the limit expired.
+      expect(r.out).toContain("GRANDCHILD_UP");
+      expect(spawnSync("pgrep", ["-f", marker]).status).toBe(1);
+    } finally {
+      spawnSync("pkill", ["-KILL", "-f", marker]);
+    }
+  }, 40_000);
+  // A stub that starts a grandchild named `marker` (running `setup` first) and
+  // waits for it; it reports GRANDCHILD_UP once the grandchild is running.
+  function parentStub(name: string, marker: string, setup: string): string {
+    const pgrep = spawnSync("bash", ["-c", "command -v pgrep"])
+      .stdout.toString()
+      .trim();
+    const path = join(dir, name);
+    writeFileSync(
+      path,
+      [
+        "#!/bin/sh",
+        `bash -c '${setup}exec -a ${marker} sleep 300' &`,
+        "sleep 1",
+        `${pgrep} -f '^${marker}' >/dev/null && echo GRANDCHILD_UP`,
+        "wait",
+        "",
+      ].join("\n"),
+    );
+    chmodSync(path, 0o755);
+    return path;
+  }
+  async function until(ok: () => boolean, ms: number): Promise<boolean> {
+    const end = Date.now() + ms;
+    while (!ok()) {
+      if (Date.now() > end) return false;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    return true;
+  }
+  it("ends the whole group with TERM alone at the limit", () => {
+    const marker = `shir-term-group-${process.pid}-${Date.now()}`;
+    const path = parentStub("termgroup.sh", marker, "");
+    try {
+      const r = run(path, 2);
+      expect(r.status).toBe(1);
+      expect(r.out).toContain("smoke: FAIL - timeout");
+      expect(r.out).toContain("GRANDCHILD_UP");
+      // No KILL escalation was needed (that would take 2 s + 5 s).
+      expect(r.ms).toBeLessThan(6_500);
+      expect(spawnSync("pgrep", ["-f", marker]).status).toBe(1);
+    } finally {
+      spawnSync("pkill", ["-KILL", "-f", marker]);
+    }
+  }, 40_000);
+  it.each([
+    ["INT", 130],
+    ["TERM", 143],
+    ["HUP", 129],
+  ] as const)(
+    "forwards %s to the group, then KILLs what survives",
+    async (sig, code) => {
+      const marker = `shir-forward-${sig}-${process.pid}-${Date.now()}`;
+      // Only the grandchild ignores the signal, so it outlives the direct child.
+      const path = parentStub(`forward-${sig}.sh`, marker, `trap "" ${sig}; `);
+      const bin = noTimeoutPath();
+      if (bin === null) throw new Error("required tools missing");
+      const wrapper = spawn(join(bin, "bash"), [shScript, path], {
+        env: { ...process.env, PATH: bin, SMOKE_TIMEOUT: "60" },
+      });
+      let out = "";
+      wrapper.stdout.on("data", (d: Buffer) => (out += d.toString()));
+      const closed = new Promise<number | null>((done) =>
+        wrapper.on("close", done),
+      );
+      const running = (): boolean =>
+        spawnSync("pgrep", ["-f", `^${marker}`]).status === 0;
+      try {
+        expect(await until(running, 5_000)).toBe(true);
+        const perl = spawnSync("pgrep", [
+          "-P",
+          String(wrapper.pid),
+          "-x",
+          "perl",
+        ])
+          .stdout.toString()
+          .trim();
+        expect(perl).toMatch(/^\d+$/);
+        process.kill(Number(perl), `SIG${sig}`);
+        expect(await until(() => !running(), 10_000)).toBe(true);
+        expect(await closed).toBe(1);
+        expect(out).toContain(`smoke: FAIL - exit ${code}`);
+      } finally {
+        spawnSync("pkill", ["-KILL", "-f", marker]);
+        spawnSync("pkill", ["-KILL", "-f", path]);
+        wrapper.kill("SIGKILL");
+      }
+    },
+    40_000,
+  );
   it("keeps the exit-code and marker semantics", () => {
     expect(run(stub("exit3")).out).toContain("exit 3");
     expect(run(stub("nomarker")).out).toContain("no SHIR_READY marker");

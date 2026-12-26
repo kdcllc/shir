@@ -34,6 +34,7 @@ const WORKSPACES: Record<string, string> = {
 
 const RELEASE = ".github/workflows/release.yml";
 const CI = ".github/workflows/ci.yml";
+const PAGES = ".github/workflows/pages.yml";
 
 // ---------------------------------------------------------------------------
 // line-based YAML helpers
@@ -709,6 +710,22 @@ function checkOptionalSigning(release: string): string[] {
   return p;
 }
 
+/**
+ * One signature copy per bundle kind. nsis and appimage use the same command, so
+ * each is matched inside its own `case` branch (up to the next `;;`).
+ */
+const SIG_COPIES: [string, RegExp][] = [
+  ["nsis", /\bnsis\)(?:(?!;;)[\s\S])*?cp "\$src\.sig" "dist\/\$asset\.sig"/],
+  [
+    "appimage",
+    /\bappimage\)(?:(?!;;)[\s\S])*?cp "\$src\.sig" "dist\/\$asset\.sig"/,
+  ],
+  [
+    "macOS tarball",
+    /cp "\$tarball\.sig" "dist\/\$\{asset%\.dmg\}\.app\.tar\.gz\.sig"/,
+  ],
+];
+
 /** 15. latest.json and the .sig files are produced, verified and uploaded. */
 function checkUpdaterUploads(release: string): string[] {
   const p: string[] = [];
@@ -747,9 +764,19 @@ function checkUpdaterUploads(release: string): string[] {
   }
   const collect =
     buildStepTexts(release).find((s) => /name:\s*Collect asset/.test(s)) ?? "";
-  for (const needle of [".sig", "nsis)", "appimage)", ".dmg", ".app.tar.gz"]) {
+  for (const needle of [
+    ".sig",
+    "nsis)",
+    "appimage)",
+    'cp "$dmg"',
+    ".app.tar.gz",
+  ]) {
     if (!collect.includes(needle))
       p.push(`Collect asset does not handle ${needle}`);
+  }
+  for (const [name, re] of SIG_COPIES) {
+    if (!re.test(collect))
+      p.push(`Collect asset does not copy the ${name} .sig`);
   }
   return p;
 }
@@ -772,17 +799,13 @@ function checkCiDebugBundle(ci: string): string[] {
   return p;
 }
 
-/** ci.yml: macOS matrix entry plus a launch smoke without xvfb. */
+/** ci.yml: macOS and Windows matrix entries plus a launch smoke without xvfb. */
 function checkCiMacos(ci: string): string[] {
   const p: string[] = [];
   const os = /^\s+os:\s*\[(.*)\]\s*$/m.exec(ci)?.[1] ?? "";
-  if (
-    !os
-      .split(",")
-      .map((x) => x.trim())
-      .includes("macos-latest")
-  ) {
-    p.push("ci matrix lacks macos-latest");
+  const matrix = os.split(",").map((x) => x.trim());
+  for (const runner of ["macos-latest", "windows-latest"]) {
+    if (!matrix.includes(runner)) p.push(`ci matrix lacks ${runner}`);
   }
   const step = allSteps(ci).find((s) =>
     /name:\s*Launch smoke \(macOS\)/.test(s.text),
@@ -799,6 +822,77 @@ function checkCiMacos(ci: string): string[] {
     p.push("macOS smoke must run smoke-launch.sh on the debug binary");
   }
   if (/xvfb/.test(step.text)) p.push("macOS smoke must not use xvfb");
+  return p;
+}
+
+/** 16. The GPG passphrase file is removed by an EXIT trap set before any use. */
+function checkGpgPassTrap(release: string): string[] {
+  const gpg = allSteps(release).find((s) =>
+    /name:\s*Sign checksums with GPG/.test(s.text),
+  );
+  if (!gpg) return ["no GPG signing step"];
+  const cmds = gpg.text.split("\n").map((l) => l.trim());
+  const assign = cmds.findIndex((l) => l.startsWith("pass_file="));
+  if (assign < 0) return ["no pass_file assignment"];
+  const p: string[] = [];
+  if (cmds[assign + 1] !== `trap 'rm -f "$pass_file"' EXIT`) {
+    p.push("no EXIT trap removing pass_file right after its assignment");
+  }
+  const trap = cmds.findIndex((l) => /^trap .*\$pass_file.* EXIT$/.test(l));
+  const call = cmds.findIndex((l) => /\bgpg\b.*--detach-sign/.test(l));
+  if (trap < 0 || call < 0 || trap > call) {
+    p.push("the pass_file trap does not precede the gpg signing call");
+  }
+  return p;
+}
+
+/**
+ * A `run:` block that writes the step summary must not interpolate
+ * attacker-controlled expressions: the event payload, the head ref, inputs or
+ * PR text (release-plan.mjs writes the summary itself).
+ */
+function checkSummaryInjection(yaml: string): string[] {
+  return runTexts(yaml)
+    .filter((t) => t.includes("GITHUB_STEP_SUMMARY"))
+    .filter((t) =>
+      // Whole expressions, so a `}` inside one (format('{0}', …)) hides nothing.
+      [...t.matchAll(/\$\{\{([\s\S]*?)\}\}/g)].some((m) =>
+        /github\.event\b|github\.head_ref\b|\binputs\s*[.[]|pull_request[\w.*]*\.(title|body)/.test(
+          m[1] ?? "",
+        ),
+      ),
+    )
+    .map((t) => `run block writes event/PR text to the step summary: ${t}`);
+}
+
+/** ci.yml: off PRs, macOS bundles `app` only and the other runners are unchanged. */
+function checkCiBundles(ci: string): string[] {
+  const p: string[] = [];
+  const builds = allSteps(ci)
+    .map((s) => ({
+      cond: /^\s*if:\s*(.+?)\s*$/m.exec(s.text)?.[1],
+      run: /^\s*run:\s*(pnpm tauri build\b.*?)\s*$/m.exec(s.text)?.[1],
+    }))
+    .filter((s) => s.run !== undefined && !s.run.includes("--no-bundle"));
+  const want = [
+    ["!=", "pnpm tauri build --debug"],
+    ["==", "pnpm tauri build --debug --bundles app"],
+  ];
+  for (const [op, run] of want) {
+    const cond = `github.event_name != 'pull_request' && runner.os ${op} 'macOS'`;
+    if (!builds.some((b) => b.run === run && b.cond === cond)) {
+      p.push(`no \`${run}\` step guarded by \`${cond}\``);
+    }
+  }
+  if (builds.length !== want.length) p.push("unexpected bundling build step");
+  const upload = allSteps(ci).find((s) =>
+    /name:\s*Upload debug bundles\b/.test(s.text),
+  );
+  if (
+    !/path:\s*\S+\/target\/debug\/bundle\/\*\*\s*$/m.test(upload?.text ?? "")
+  ) {
+    p.push("debug-bundle upload does not cover target/debug/bundle/**");
+  }
   return p;
 }
 
@@ -925,8 +1019,8 @@ jobs:
           asset="$(node scripts/release/release-plan.mjs asset-name --target "$T" --version "$V")"
           case "$BUNDLE" in
             nsis) cp "$src" "dist/$asset" && cp "$src.sig" "dist/$asset.sig" ;;
-            appimage) cp "$src" "dist/$asset" ;;
-            app,dmg) cp "$dmg.dmg" "dist/$asset" && cp x.app.tar.gz y ;;
+            appimage) cp "$src" "dist/$asset" && cp "$src.sig" "dist/$asset.sig" ;;
+            app,dmg) cp "$dmg" "dist/$asset" && cp "$tarball.sig" "dist/${"$"}{asset%.dmg}.app.tar.gz.sig" ;;
           esac
   publish:
     needs: [plan, build]
@@ -949,6 +1043,9 @@ jobs:
           GPG_PRIVATE_KEY: @{{ secrets.GPG_PRIVATE_KEY }}
         run: |
           if [ -n "$GPG_PRIVATE_KEY" ]; then
+            pass_file="$RUNNER_TEMP/gpg-pass"
+            trap 'rm -f "$pass_file"' EXIT
+            printf '%s' "$GPG_PASSPHRASE" > "$pass_file"
             gpg --armor --detach-sign --output SHA256SUMS.txt.asc SHA256SUMS.txt
           else
             echo "::warning::SHA256SUMS.txt is not GPG-signed"
@@ -1513,7 +1610,39 @@ describe("release.yml contract", () => {
       ' && cp "$src.sig" "dist/$asset.sig"',
       "",
     ],
-    ["a collect step without the dmg", ".dmg", ".img"],
+    ["a collect step without the dmg", 'cp "$dmg" "dist/$asset" && ', ""],
+    [
+      "a missing nsis .sig copy",
+      'nsis) cp "$src" "dist/$asset" && cp "$src.sig" "dist/$asset.sig"',
+      'nsis) cp "$src" "dist/$asset"',
+    ],
+    [
+      "a missing appimage .sig copy",
+      'appimage) cp "$src" "dist/$asset" && cp "$src.sig" "dist/$asset.sig"',
+      'appimage) cp "$src" "dist/$asset"',
+    ],
+    [
+      "a missing tarball .sig copy",
+      ' && cp "$tarball.sig" "dist/${asset%.dmg}.app.tar.gz.sig"',
+      "",
+    ],
+  ]);
+
+  it("15b. flags the tarball .sig line deleted from the real file", () => {
+    const line =
+      '              cp "$tarball.sig" "dist/${asset%.dmg}.app.tar.gz.sig"\n';
+    expect(checkUpdaterUploads(mutate(release, line, ""))).toEqual([
+      "Collect asset does not copy the macOS tarball .sig",
+    ]);
+  });
+
+  describeCheck("16. GPG passphrase file trap", checkGpgPassTrap, [
+    ["a removed trap", `            trap 'rm -f "$pass_file"' EXIT\n`, ""],
+    [
+      "a trap set after the gpg call",
+      `            trap 'rm -f "$pass_file"' EXIT\n            printf '%s' "$GPG_PASSPHRASE" > "$pass_file"\n            gpg --armor --detach-sign --output SHA256SUMS.txt.asc SHA256SUMS.txt\n`,
+      `            printf '%s' "$GPG_PASSPHRASE" > "$pass_file"\n            gpg --armor --detach-sign --output SHA256SUMS.txt.asc SHA256SUMS.txt\n            trap 'rm -f "$pass_file"' EXIT\n`,
+    ],
   ]);
 
   describe("11. pnpm scripts resolve", () => {
@@ -1541,6 +1670,97 @@ describe("release.yml contract", () => {
         ),
       ).toEqual([]);
     });
+  });
+});
+
+describe("step summaries never interpolate event or PR text", () => {
+  const workflows = [CI, RELEASE, PAGES];
+  const step = (run: string): string =>
+    y(`jobs:\n  a:\n    steps:\n      - run: |\n          ${run}\n`);
+
+  it.each(workflows)("%s is clean and writes no summary in run:", (file) => {
+    const text = read(file);
+    expect(checkSummaryInjection(text)).toEqual([]);
+    // release-plan.mjs stays the only summary writer.
+    expect(
+      runTexts(text).filter((t) => t.includes("GITHUB_STEP_SUMMARY")),
+    ).toEqual([]);
+  });
+  it("passes a summary of fixed text (true negative)", () => {
+    expect(
+      checkSummaryInjection(step('echo "ok" >> "$GITHUB_STEP_SUMMARY"')),
+    ).toEqual([]);
+  });
+  it.each([
+    "@{{ github.event.pull_request.title }}",
+    "@{{ github.event.pull_request.body }}",
+    "@{{ github.event.head_commit.message }}",
+    "@{{ env.pull_request.title }}",
+    "@{{ github.head_ref }}",
+    "@{{ inputs.version }}",
+  ])("flags %s written to the summary (true positive)", (expr) => {
+    expect(
+      checkSummaryInjection(step(`echo "${expr}" >> "$GITHUB_STEP_SUMMARY"`))
+        .length,
+    ).toBe(1);
+  });
+  it("flags the injected line in the real release.yml", () => {
+    const anchor = "          ls -l dist\n";
+    const injected = y(
+      '          echo "@{{ github.event.pull_request.title }}" >> "$GITHUB_STEP_SUMMARY"\n',
+    );
+    expect(
+      checkSummaryInjection(mutate(read(RELEASE), anchor, anchor + injected))
+        .length,
+    ).toBe(1);
+  });
+});
+
+describe("ci.yml checkout credentials", () => {
+  const ci = read(CI);
+
+  it("passes on the real file", () => {
+    expect(checkCheckout(ci)).toEqual([]);
+  });
+  it("flags the removed persist-credentials (true positive)", () => {
+    const mutated = mutate(
+      ci,
+      "        with:\n          persist-credentials: false\n",
+      "",
+    );
+    expect(checkCheckout(mutated)).toEqual([
+      "build-test: checkout without persist-credentials: false",
+    ]);
+  });
+});
+
+describe("ci.yml debug build bundles", () => {
+  const ci = read(CI);
+
+  it("passes on the real file", () => {
+    expect(checkCiBundles(ci)).toEqual([]);
+  });
+  it.each<Mutation>([
+    ["macOS without --bundles app", " --bundles app", ""],
+    ["macOS bundling dmg too", "--bundles app", "--bundles app,dmg"],
+    [
+      "an unguarded macOS step",
+      "github.event_name != 'pull_request' && runner.os == 'macOS'",
+      "github.event_name != 'pull_request'",
+    ],
+    ["the plain build also running on macOS", " && runner.os != 'macOS'", ""],
+    [
+      "Linux/Windows limited to app",
+      "run: pnpm tauri build --debug\n",
+      "run: pnpm tauri build --debug --bundles app\n",
+    ],
+    [
+      "an upload path that misses the bundles",
+      "target/debug/bundle/**",
+      "target/debug/bundle/dmg/**",
+    ],
+  ])("flags %s (true positive)", (_n, from, to) => {
+    expect(checkCiBundles(mutate(ci, from, to)).length).toBeGreaterThan(0);
   });
 });
 
@@ -1613,6 +1833,7 @@ describe("ci.yml macOS job", () => {
   });
   it.each<Mutation>([
     ["a matrix without macOS", ", macos-latest", ""],
+    ["a matrix without Windows", "windows-latest, ", ""],
     ["a removed smoke step", "Launch smoke (macOS)", "Other step"],
     ["an unguarded smoke", "        if: runner.os == 'macOS'\n", ""],
     [
