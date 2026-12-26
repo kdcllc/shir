@@ -1,0 +1,33 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--backdrop, rgb(0 0 0 / 40%));
+}
+
+.dialog {
+  max-block-size: 100%;
+  overflow: auto;
+  padding-block: 1rem;
+  padding-inline: 1.25rem;
+  border: 1px solid var(--border, GrayText);
+  border-radius: 0.5rem;
+  background: var(--surface-raised, Canvas);
+  color: var(--text, CanvasText);
+  text-align: start;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.keys {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+}

@@ -1,0 +1,32 @@
+.rail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem;
+  border-inline-end: 1px solid var(--border, GrayText);
+  background: var(--surface-raised, Canvas);
+  color: var(--text, CanvasText);
+}
+
+.items,
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.item {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  font: inherit;
+}
+
+.item[aria-current="page"] {
+  font-weight: 700;
+  border-inline-start: 3px solid var(--accent, Highlight);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--focus-ring, Highlight);
+}

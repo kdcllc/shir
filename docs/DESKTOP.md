@@ -1128,6 +1128,26 @@ Coordinates have two meanings:
 | `update-banner`                 | banner `role="status"`     | Startup check found an update                                                  |
 | `update-banner-view`            | `<button>`                 | Opens the About dialog                                                         |
 | `update-banner-dismiss`         | `<button>`                 | Hides the banner for the session                                               |
+| `nav-rail`                      | `<div>`                    | Container of the navigation rail                                               |
+| `nav-settings`                  | `<button>`                 | Rail button: Settings view                                                     |
+| `nav-help`                      | `<button>`                 | Rail button: Help view                                                         |
+| `settings-view`                 | `<div>`                    | The Settings view                                                              |
+| `settings-general`              | `<section>`                | Settings: General                                                              |
+| `settings-display`              | `<section>`                | Settings: Display                                                              |
+| `settings-ai`                   | `<section>`                | Settings: AI                                                                   |
+| `settings-updates`              | `<section>`                | Settings: Updates                                                              |
+| `settings-about`                | `<section>`                | Settings: About                                                                |
+| `help-view`                     | `<div>`                    | The Help view                                                                  |
+| `help-search`                   | `<input type="search">`    | Help search box                                                                |
+| `help-topic`                    | `<button>`                 | One per help topic                                                             |
+| `help-article`                  | `<article>`                | The selected help topic                                                        |
+| `help-start-tour`               | `<button>`                 | Starts the guided tour                                                         |
+| `tour`                          | `<div role="dialog">`      | The guided-tour coach mark                                                     |
+| `tour-next`                     | `<button>`                 | Next tour step; Done on the last                                               |
+| `tour-back`                     | `<button>`                 | Previous tour step                                                             |
+| `tour-skip`                     | `<button>`                 | Skips the tour                                                                 |
+| `shortcut-sheet`                | `<div role="dialog">`      | The keyboard-shortcut sheet                                                    |
+| `shortcut-close`                | `<button>`                 | Closes the shortcut sheet                                                      |
 
 ## Strings
 
@@ -1389,6 +1409,102 @@ current language each time the dialog opens.
 | `aboutClose` | `Close` |
 | `updateBannerView` | `View` |
 | `updateBannerDismiss` | `Dismiss` |
+| `navLabel` | `Main navigation` |
+| `navSongs` | `Songs` |
+| `navSetlists` | `Setlists` |
+| `navSettings` | `Settings` |
+| `navHelp` | `Help` |
+| `navBack` | `Back to list` |
+| `navSkipToContent` | `Skip to content` |
+| `navLibraryActions` | `Song actions` |
+| `settingsTitle` | `Settings` |
+| `settingsSections` | `Settings sections` |
+| `settingsGeneral` | `General` |
+| `settingsDisplay` | `Display` |
+| `settingsAi` | `AI` |
+| `settingsUpdates` | `Updates` |
+| `settingsAbout` | `About` |
+| `settingsLanguage` | `Language` |
+| `settingsTheme` | `Theme` |
+| `settingsThemeSystem` | `System` |
+| `settingsThemeLight` | `Light` |
+| `settingsThemeDark` | `Dark` |
+| `settingsFontSize` | `Font size` |
+| `settingsFontSmall` | `Small (90%)` |
+| `settingsFontDefault` | `Default (100%)` |
+| `settingsFontLarge` | `Large (115%)` |
+| `settingsFontLarger` | `Extra large (130%)` |
+| `settingsDiagramsDefault` | `Show chord diagrams by default` |
+| `settingsOllamaUrl` | `Ollama server URL` |
+| `settingsOllamaUrlHelp` | `Default: http://localhost:11434. Only addresses on this computer or your local network are allowed.` |
+| `settingsModel` | `Model` |
+| `settingsModelNone` | `No model selected` |
+| `settingsRefreshModels` | `Refresh models` |
+| `settingsTestConnection` | `Test connection` |
+| `settingsChecking` | `Checking connection…` |
+| `settingsNotRunning` | `Ollama is not running at this address.` |
+| `settingsTimeout` | `The server did not answer in time.` |
+| `settingsInvalidUrl` | `Invalid address. Use a local http or https URL.` |
+| `settingsConnectionFailed` | `The connection failed.` |
+| `settingsNoModels` | `No models installed. Run: ollama pull llama3.2` |
+| `settingsRequestTimeout` | `Request timeout (seconds)` |
+| `settingsCheckNow` | `Check now` |
+| `settingsOpenAbout` | `Open About` |
+| `settingsAiPrivacy` | `AI runs only against the local server you configure.` |
+| `localModelRun` | `Run with local model` |
+| `localModelRunning` | `Running…` |
+| `localModelCancel` | `Cancel` |
+| `localModelSetupHint` | `You can also run the prompt with a model on your computer.` |
+| `localModelSetup` | `Set up a local model in Settings` |
+| `localModelOpenSettings` | `Open Settings` |
+| `localModelNotRunning` | `Ollama is not running. Start it and try again.` |
+| `localModelTimeout` | `The model did not answer in time. Raise the request timeout in Settings.` |
+| `localModelInvalidUrl` | `The Ollama address is not valid. Check it in Settings.` |
+| `localModelCancelled` | `Cancelled.` |
+| `helpTitle` | `Help` |
+| `helpSearchLabel` | `Search help` |
+| `helpSearchPlaceholder` | `Search help topics` |
+| `helpNoResults` | `No help topics match` |
+| `helpTopics` | `Help topics` |
+| `helpStartTour` | `Start tour` |
+| `helpReplayTour` | `Replay tour` |
+| `tourNavTitle` | `Move around Shir` |
+| `tourNavBody` | `Switch between songs, setlists, settings and help here.` |
+| `tourSearchTitle` | `Find a song` |
+| `tourSearchBody` | `Search by title, artist or lyrics. Press / to jump here.` |
+| `tourFiltersTitle` | `Filter the library` |
+| `tourFiltersBody` | `Show only Hebrew, English or mixed songs, and choose the sort order.` |
+| `tourPaneTitle` | `Read and play` |
+| `tourPaneBody` | `The chord sheet opens here. Transpose or set a capo above it.` |
+| `tourSettingsTitle` | `Settings and help` |
+| `tourSettingsBody` | `Change the theme and font size in Settings. Help can replay this tour.` |
+| `tourNext` | `Next` |
+| `tourBack` | `Back` |
+| `tourSkip` | `Skip` |
+| `tourDone` | `Done` |
+| `shortcutTitle` | `Keyboard shortcuts` |
+| `shortcutClose` | `Close` |
+| `shortcutFocusSearch` | `Search songs` |
+| `shortcutOpenSheet` | `Show keyboard shortcuts` |
+| `shortcutOpenSettings` | `Open Settings` |
+| `shortcutOpenHelp` | `Open Help` |
+| `shortcutGoSongs` | `Go to Songs` |
+| `shortcutGoSetlists` | `Go to Setlists` |
+| `shortcutCloseDialog` | `Close dialog` |
+| `hintGlyph` | `?` |
+| `hintSearch` | `Help: search syntax` |
+| `hintSearchBody` | `Search matches title, artist and lyrics. Hebrew vowel marks are ignored.` |
+| `hintFilters` | `Help: library filters` |
+| `hintFiltersBody` | `Filters show songs by lyric language. Choose All to see every song.` |
+| `hintAiImport` | `Help: AI import` |
+| `hintAiImportBody` | `Copy the prompt to a chat AI and paste the reply back, or run it with a local model.` |
+| `hintOllamaUrl` | `Help: Ollama URL` |
+| `emptyClearSearch` | `Clear search` |
+| `emptyFilterHint` | `Choose All to see every song.` |
+| `emptyLibraryHint` | `Create a song or open files to get started.` |
+| `emptyNoSongHint` | `Press / to search your songs.` |
+| `emptyNoSetlistHint` | `Select a setlist from the list, or create one.` |
+| `searchShortcutHint` | `Press / or Ctrl+K` |
 
 ## Chord diagrams
 
@@ -1449,5 +1565,5 @@ check; Rust never checks.
 - TanStack Router and Zustand.
 - Persistence of the last open song and of the transpose and capo view
   settings (only the library sort and filter, `shir.library`, the chord-diagram strip
-  state, `shir.diagrams`, the startup update check, `shir.updates`, and the interface language, `shir.locale`, are stored).
+  state, `shir.diagrams`, the startup update check, `shir.updates`, the interface language, `shir.locale`, the theme and font size, `shir.settings`, the Ollama settings, `shir.ai`, and the tour state, `shir.help`, are stored).
 - Print layout beyond the setlist and song export (§ Print and export).

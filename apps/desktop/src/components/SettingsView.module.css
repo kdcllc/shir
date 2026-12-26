@@ -1,0 +1,7 @@
+.view {
+  overflow: auto;
+  padding-block: 1rem;
+  padding-inline: 1.25rem;
+  color: var(--text, CanvasText);
+  text-align: start;
+}

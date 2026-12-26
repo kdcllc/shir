@@ -1,0 +1,25 @@
+.tour {
+  position: fixed;
+  inset-block-end: 1rem;
+  inset-inline-end: 1rem;
+  z-index: 10;
+  max-inline-size: 20rem;
+  padding: 1rem;
+  border: 1px solid var(--border, GrayText);
+  border-radius: 0.5rem;
+  background: var(--surface-raised, Canvas);
+  color: var(--text, CanvasText);
+  text-align: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.actions button {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
