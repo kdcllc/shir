@@ -287,9 +287,12 @@ describe("(d) build.rs and capability", () => {
       '"updater:default",\n"updater:allow-install",',
     );
     expect(mutated).not.toBe(cap);
-    expect(sorted(capabilityPermissions(mutated))).not.toEqual(
-      sorted(expectedPermissions()),
-    );
+    const actual = capabilityPermissions(mutated);
+    const expected = expectedPermissions();
+    expect(actual.filter((p) => !expected.includes(p))).toEqual([
+      "updater:allow-install",
+    ]);
+    expect(expected.filter((p) => !actual.includes(p))).toEqual([]);
   });
 
   it("negative: a twentieth build.rs command is detected", () => {

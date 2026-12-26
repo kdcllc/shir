@@ -30,6 +30,7 @@ fn open_db_state(app: &tauri::App) -> DbState {
 /// Whether the updater plugin is registered. Automated runs (E2E sets
 /// `SHIR_NO_UPDATE_CHECK=1`, the launch smoke sets `SHIR_SMOKE`) never
 /// contact the update server; normal launches keep the updater.
+#[cfg(desktop)]
 fn updater_enabled(no_update_check: Option<&str>, smoke: bool) -> bool {
     no_update_check != Some("1") && !smoke
 }
@@ -104,29 +105,90 @@ mod tests {
         assert!(out.is_empty(), "{out:?}");
     }
 
+    #[cfg(desktop)]
     #[test]
     fn updater_enabled_by_default() {
         assert!(updater_enabled(None, false));
         assert!(updater_enabled(Some("0"), false));
     }
 
+    #[cfg(desktop)]
     #[test]
     fn updater_disabled_by_env_or_smoke() {
         assert!(!updater_enabled(Some("1"), false));
         assert!(!updater_enabled(None, true));
     }
 
+    const UPDATER_ENDPOINT: &str =
+        "https://github.com/kdcllc/shir/releases/latest/download/latest.json";
+
+    /// Every way `conf` departs from the declared updater config; empty when it matches.
+    fn updater_config_problems(conf: &serde_json::Value) -> Vec<String> {
+        let updater = &conf["plugins"]["updater"];
+        let mut problems = Vec::new();
+        if updater["pubkey"].as_str().unwrap_or("").is_empty() {
+            problems.push("plugins.updater.pubkey is empty".to_string());
+        }
+        if updater["endpoints"][0] != UPDATER_ENDPOINT {
+            problems.push(format!(
+                "plugins.updater.endpoints[0] is not {UPDATER_ENDPOINT}"
+            ));
+        }
+        if updater["windows"]["installMode"] != "passive" {
+            problems.push("plugins.updater.windows.installMode is not passive".to_string());
+        }
+        if conf["bundle"].get("createUpdaterArtifacts").is_some() {
+            problems.push("bundle.createUpdaterArtifacts is present".to_string());
+        }
+        problems
+    }
+
+    fn real_conf() -> serde_json::Value {
+        serde_json::from_str(include_str!("../tauri.conf.json")).unwrap()
+    }
+
     #[test]
     fn updater_config_is_declared() {
-        let conf: serde_json::Value =
-            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
-        let updater = &conf["plugins"]["updater"];
-        assert!(!updater["pubkey"].as_str().unwrap_or("").is_empty());
+        assert_eq!(updater_config_problems(&real_conf()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn updater_config_rejects_empty_pubkey() {
+        let mut conf = real_conf();
+        conf["plugins"]["updater"]["pubkey"] = "".into();
         assert_eq!(
-            updater["endpoints"][0],
-            "https://github.com/kdcllc/shir/releases/latest/download/latest.json"
+            updater_config_problems(&conf),
+            ["plugins.updater.pubkey is empty"]
         );
-        assert_eq!(updater["windows"]["installMode"], "passive");
-        assert!(conf["bundle"].get("createUpdaterArtifacts").is_none());
+    }
+
+    #[test]
+    fn updater_config_rejects_wrong_endpoint() {
+        let mut conf = real_conf();
+        conf["plugins"]["updater"]["endpoints"][0] = "https://example.com/latest.json".into();
+        assert_eq!(
+            updater_config_problems(&conf),
+            ["plugins.updater.endpoints[0] is not https://github.com/kdcllc/shir/releases/latest/download/latest.json"]
+        );
+    }
+
+    #[test]
+    fn updater_config_rejects_non_passive_install_mode() {
+        let mut conf = real_conf();
+        conf["plugins"]["updater"]["windows"]["installMode"] = "quiet".into();
+        assert_eq!(
+            updater_config_problems(&conf),
+            ["plugins.updater.windows.installMode is not passive"]
+        );
+    }
+
+    #[test]
+    fn updater_config_rejects_create_updater_artifacts() {
+        let mut conf = real_conf();
+        conf["bundle"]["createUpdaterArtifacts"] = true.into();
+        assert_eq!(
+            updater_config_problems(&conf),
+            ["bundle.createUpdaterArtifacts is present"]
+        );
     }
 }
