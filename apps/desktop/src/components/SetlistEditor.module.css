@@ -112,7 +112,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: LinkText;
+  color: var(--accent);
   font: inherit;
   font-weight: 600;
   text-align: start;

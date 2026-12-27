@@ -3,14 +3,8 @@
   padding-block: 0.5rem;
   padding-inline: 0.75rem;
   border: 1px solid var(--border);
-  border-inline-start: 4px solid var(--border);
+  border-inline-start: 4px solid var(--danger);
   border-radius: 0.375rem;
-}
-
-@supports (color: Mark) {
-  .panel {
-    border-inline-start: 4px solid Mark;
-  }
 }
 
 .heading {

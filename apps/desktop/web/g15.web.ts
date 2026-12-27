@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { HE } from "../src/i18n/he";
 import { STRINGS } from "../src/strings";
-import { KEYED, openApp, openSong, type OllamaScript } from "./stub";
+import { HEBREW, KEYED, openApp, openSong, type OllamaScript } from "./stub";
 
 const html = (page: Page) => page.locator("html");
 
@@ -701,11 +701,14 @@ test.describe("contrast sweep of every text element", () => {
       await expectAllReadable(body, "songs view");
 
       await page.getByTestId("select-songs").click();
-      await page
-        .getByTestId("song-item")
-        .filter({ hasText: KEYED.title })
-        .first()
-        .click();
+      // One English and one Hebrew song, so both kinds of link are measured.
+      for (const title of [KEYED.title, HEBREW.title]) {
+        await page
+          .getByTestId("song-item")
+          .filter({ hasText: title })
+          .first()
+          .click();
+      }
       await page.getByTestId("add-selected-to-setlist").click();
       await page.getByTestId("add-to-setlist-name").fill("Evening set");
       await expectAllReadable(
@@ -717,9 +720,24 @@ test.describe("contrast sweep of every text element", () => {
 
       await page.getByTestId("tab-setlists").click();
       await page.getByTestId("setlist-select").first().click();
-      await expect(page.getByTestId("setlist-entry")).toHaveCount(1);
+      await expect(page.getByTestId("setlist-entry")).toHaveCount(2);
       await page.mouse.move(0, 0);
       await expectAllReadable(body, "setlists view");
+      const links = page.getByTestId("setlist-entry-title");
+      for (const title of [KEYED.title, HEBREW.title]) {
+        await expect(links.filter({ hasText: title })).toHaveCount(1);
+      }
+      for (const link of await links.all()) {
+        expect(
+          (await textContrast(link)).ratio,
+          "song link",
+        ).toBeGreaterThanOrEqual(4.5);
+        await link.hover();
+        expect(
+          (await textContrast(link)).ratio,
+          "hovered song link",
+        ).toBeGreaterThanOrEqual(4.5);
+      }
 
       await page.getByTestId("tab-songs").click();
       await openSong(page, KEYED.title);

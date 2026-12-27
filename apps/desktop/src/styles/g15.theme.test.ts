@@ -184,14 +184,56 @@ describe("no system colours", () => {
     .filter((f) => f.endsWith(".css"))
     .map((f) => `styles/${f}`);
 
-  it("no desktop stylesheet names a system colour keyword", () => {
+  // Every CSS system colour but Canvas/CanvasText, which follow `color-scheme`.
+  const keyword = new RegExp(
+    `(?<![\\w-])(?:${[
+      "AccentColor",
+      "AccentColorText",
+      "ActiveText",
+      "ButtonBorder",
+      "ButtonFace",
+      "ButtonText",
+      "Field",
+      "FieldText",
+      "GrayText",
+      "Highlight",
+      "HighlightText",
+      "LinkText",
+      "Mark",
+      "MarkText",
+      "SelectedItem",
+      "SelectedItemText",
+      "VisitedText",
+    ].join("|")})(?![\\w-])`,
+    "giu",
+  );
+
+  /** System colours named in declaration values; selectors are not looked at. */
+  const systemColours = (css: string): string[] =>
+    [...css.matchAll(/(?<=[{;]\s*)[\w-]+\s*:([^;{}]*)(?=[;}])/gu)].flatMap(
+      (declaration) => declaration[1]!.match(keyword) ?? [],
+    );
+
+  it("catches a keyword in a value in any letter case", () => {
+    expect(systemColours(".open { color: LinkText; }")).toEqual(["LinkText"]);
+    expect(
+      systemColours("@media print { a:hover { color: graytext } }"),
+    ).toEqual(["graytext"]);
+    expect(systemColours(".a { border: 1px solid Mark; }")).toEqual(["Mark"]);
+  });
+
+  it("ignores class names and token names that spell a keyword", () => {
+    expect(
+      systemColours(
+        ".highlight:hover { color: var(--field); } .field { margin: 0 }",
+      ),
+    ).toEqual([]);
+  });
+
+  it("no desktop stylesheet uses a system colour", () => {
     expect(styles.length).toBeGreaterThan(1);
     const hits = [...moduleCss, ...styles].flatMap((f) =>
-      [
-        ...read(f).matchAll(
-          /(?<![\w-])(?:GrayText|Highlight|HighlightText|ButtonFace|ButtonText)(?![\w-])/giu,
-        ),
-      ].map((m) => `${f}: ${m[0]}`),
+      systemColours(read(f)).map((name) => `${f}: ${name}`),
     );
     expect(hits).toEqual([]);
   });
