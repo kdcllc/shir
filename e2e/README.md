@@ -62,6 +62,9 @@ hard-coded copies.
 
 ## Specs
 
+`waitForShell` marks the first-run tour done (`shir.help` in `localStorage`) and reloads on
+a fresh profile, so the tour never covers a spec.
+
 | Spec               | Covers                                                                                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `locale.e2e.ts`    | first-launch detection, toggle, persistence, mirroring                                                                                                                                 |
@@ -73,6 +76,7 @@ hard-coded copies.
 | `diagrams.e2e.ts`  | chord diagram strip: one diagram per distinct chord, transpose changes the caption, popover on a chord reached with Tab, hide and restore across a restart, RTL strip with LTR figures |
 | `about.e2e.ts`     | About dialog: no update banner after launch, app version, automatic check on by default and off after a restart, Escape closes, Hebrew title                                           |
 | `ai-import.e2e.ts` | Import with AI paste-back: attach prompt, copy result, a two-song reply reviewed and saved, Hebrew chord rendered as an LTR symbol                                                     |
+| `shell.e2e.ts`     | navigation rail and `aria-current`, Help view, Ollama rejected address and closed localhost port (no real Ollama), theme and Ollama URL persistence across a restart                   |
 
 ## Update banner coverage
 

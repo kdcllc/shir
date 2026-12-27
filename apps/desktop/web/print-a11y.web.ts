@@ -83,6 +83,7 @@ test.describe("print media (built frontend)", () => {
       "library-filter-all",
       "search-input",
       "new-song",
+      "nav-rail",
     ];
     for (const id of controls) {
       await expect(page.getByTestId(id), id).toBeVisible();
@@ -97,6 +98,7 @@ test.describe("print media (built frontend)", () => {
     expect(chrome.length).toBeGreaterThan(5);
     expect(chrome.filter((c) => c.display !== "none")).toEqual([]);
     for (const id of [
+      "nav-rail",
       "locale-toggle",
       "song-list",
       "edit-song",
@@ -130,6 +132,19 @@ test.describe("print media (built frontend)", () => {
     await expect(page.getByTestId("sounding-key")).toBeVisible();
     await expect(page.getByTestId("sounding-key")).toHaveText(KEYED.key);
   });
+
+  for (const view of ["settings", "help"] as const) {
+    test(`the ${view} view does not print`, async ({ page }) => {
+      // Product defect: the Settings and Help roots lack data-ui-chrome, so they
+      // print. Remove this line once they are hidden in print media.
+      test.fail();
+      await openApp(page);
+      await page.getByTestId(`nav-${view}`).click();
+      await expect(page.getByTestId(`${view}-view`)).toBeVisible();
+      await page.emulateMedia({ media: "print" });
+      await expect(page.getByTestId(`${view}-view`)).toBeHidden();
+    });
+  }
 
   test("F36: the open editor prints no controls", async ({ page }) => {
     await openApp(page);
@@ -228,7 +243,7 @@ test.describe("accessibility (built frontend)", () => {
     expect(name + descendants).toContain(STRINGS.chordUnknown);
   });
 
-  test("sidebar panels are tabpanels in Chromium's accessibility tree", async ({
+  test("sidebar panels are named regions in Chromium's accessibility tree", async ({
     page,
     browserName,
   }) => {
@@ -239,7 +254,7 @@ test.describe("accessibility (built frontend)", () => {
 
     const songs = await axNodeFor(cdp, '[data-testid="sidebar-panel-songs"]');
     expect(songs, "no AX node for sidebar-panel-songs").toBeDefined();
-    expect(songs?.role?.value).toBe("tabpanel");
+    expect(songs?.role?.value).toBe("region");
     expect(songs?.ignored).not.toBe(true);
 
     await page.getByTestId("tab-setlists").click();
@@ -248,7 +263,7 @@ test.describe("accessibility (built frontend)", () => {
       '[data-testid="sidebar-panel-setlists"]',
     );
     expect(setlists, "no AX node for sidebar-panel-setlists").toBeDefined();
-    expect(setlists?.role?.value).toBe("tabpanel");
+    expect(setlists?.role?.value).toBe("region");
     expect(setlists?.ignored).not.toBe(true);
   });
 });

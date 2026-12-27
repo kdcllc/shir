@@ -12,6 +12,7 @@ const CONTROLS = [
   "song-list",
   "edit-song",
   "locale-toggle",
+  "nav-rail",
 ];
 
 /** Opens the probe song from the song list. */
