@@ -224,6 +224,98 @@ describe("SongView overlap pass", () => {
     expect(anchor0().style.getPropertyValue("padding-inline-end")).toBe("");
   });
 
+  describe("print", () => {
+    let media: EventTarget;
+    beforeEach(() => {
+      media = new EventTarget();
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn(() => media),
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const root = (c: HTMLElement) =>
+      c.querySelector("[data-song]") as HTMLElement;
+    const size = (c: HTMLElement) =>
+      root(c).style.getPropertyValue("inline-size");
+    const fire = (type: string) =>
+      act(() => {
+        window.dispatchEvent(new Event(type));
+      });
+    const change = (matches: boolean) =>
+      act(() => {
+        media.dispatchEvent(
+          Object.assign(new Event("change"), { matches }) as Event,
+        );
+      });
+
+    it("pins the root to 180mm when the property is unset, then restores it", () => {
+      const { container } = render(<SongView song={song} />);
+      expect(size(container)).toBe("");
+      fire("beforeprint");
+      expect(size(container)).toBe("180mm");
+      expect(pass(container)).toBe(2);
+      fire("afterprint");
+      expect(size(container)).toBe("");
+      expect(pass(container)).toBe(3);
+    });
+
+    it("uses --chord-print-inline-size and restores the previous inline style, without stacking", () => {
+      const { container } = render(<SongView song={song} />);
+      root(container).style.setProperty("inline-size", "50%");
+      root(container).style.setProperty("--chord-print-inline-size", "150mm");
+      fire("beforeprint");
+      fire("beforeprint");
+      expect(size(container)).toBe("150mm");
+      expect(pass(container)).toBe(3);
+      fire("afterprint");
+      expect(size(container)).toBe("50%");
+      expect(pass(container)).toBe(4);
+    });
+
+    it("treats a print media-query change like beforeprint and afterprint", () => {
+      const { container } = render(<SongView song={song} />);
+      change(true);
+      expect(size(container)).toBe("180mm");
+      expect(pass(container)).toBe(2);
+      change(false);
+      expect(size(container)).toBe("");
+      expect(pass(container)).toBe(3);
+    });
+
+    it("removes its listeners and the pinned size on unmount", () => {
+      const removed = vi.spyOn(media, "removeEventListener");
+      const { container, unmount } = render(<SongView song={song} />);
+      const el = root(container);
+      fire("beforeprint");
+      unmount();
+      expect(el.style.getPropertyValue("inline-size")).toBe("");
+      expect(removed).toHaveBeenCalledWith("change", expect.any(Function));
+      measured = [];
+      fire("beforeprint");
+      fire("afterprint");
+      change(true);
+      expect(measured).toEqual([]);
+      expect(el.style.getPropertyValue("inline-size")).toBe("");
+    });
+
+    it("falls back to addListener and removeListener", () => {
+      const addListener = vi.fn();
+      const removeListener = vi.fn();
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn(() => ({ addListener, removeListener })),
+      );
+      const { unmount } = render(<SongView song={song} />);
+      expect(addListener).toHaveBeenCalledTimes(1);
+      unmount();
+      expect(removeListener).toHaveBeenCalledWith(
+        addListener.mock.calls[0]![0],
+      );
+    });
+  });
+
   describe("physical-rect collision", () => {
     const seg = (c: HTMLElement, i: number) =>
       c.querySelector(`[data-anchor][data-index="${i}"]`) as HTMLElement;
@@ -272,6 +364,76 @@ describe("SongView overlap pass", () => {
       const { container } = render(<SongView song={song} />);
       expect(calls).toBe(8);
       expect(pass(container)).toBe(1);
+    });
+  });
+
+  // WebKit keeps an inline's absolutely positioned child where it was laid out when the
+  // inline's padding changes, until the child's own inset changes. Right-to-left line: boxes are
+  // 40px wide, anchors 10px of text, and padding grows an anchor towards the left.
+  describe("stale abspos layout (WebKit)", () => {
+    let laidOut: WeakMap<Element, number>;
+    beforeEach(() => {
+      laidOut = new WeakMap();
+      const padOf = (el: Element | null | undefined) =>
+        parseFloat(
+          (el as HTMLElement | null)?.style.getPropertyValue(
+            "padding-inline-end",
+          ) ?? "",
+        ) || 0;
+      Element.prototype.getBoundingClientRect = function (this: Element) {
+        if (!this.hasAttribute("data-chord-box")) return rect(0, width);
+        const anchor = this.parentElement!;
+        const first = anchor.getAttribute("data-index") === "0";
+        const before = first ? 0 : 10 + padOf(anchor.previousElementSibling);
+        // The box's offset from its anchor's start edge is what goes stale.
+        if (!laidOut.has(this)) laidOut.set(this, padOf(anchor));
+        const stale = padOf(anchor) - laidOut.get(this)!;
+        return rect(500 - before - stale - 40, 40);
+      };
+      Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+        configurable: true,
+        get(this: HTMLElement) {
+          if (this.style.getPropertyValue("inset-inline-start") !== "") {
+            laidOut.delete(this);
+          }
+          return 0;
+        },
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, "offsetWidth");
+    });
+
+    const padding = (c: HTMLElement) =>
+      (
+        c.querySelector('[data-anchor][data-index="0"]') as HTMLElement
+      ).style.getPropertyValue("padding-inline-end");
+
+    it("pads a chord anchor only by the overlap, on screen and across print", () => {
+      const media = new EventTarget();
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn(() => media),
+      );
+      const { container } = render(
+        <SongView song={{ ...song, direction: "rtl" }} />,
+      );
+      expect(padding(container)).toBe("34px"); // 40 - 10 + 4
+      act(() => {
+        window.dispatchEvent(new Event("beforeprint"));
+      });
+      act(() => {
+        media.dispatchEvent(
+          Object.assign(new Event("change"), { matches: true }),
+        );
+      });
+      expect(padding(container)).toBe("34px");
+      expect(
+        [...container.querySelectorAll<HTMLElement>("[data-chord-box]")].map(
+          (b) => b.style.getPropertyValue("inset-inline-start"),
+        ),
+      ).toEqual(["", ""]);
+      vi.unstubAllGlobals();
     });
   });
 });

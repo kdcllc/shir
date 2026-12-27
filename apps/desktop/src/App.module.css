@@ -2,7 +2,9 @@
   display: grid;
 
   /* The rail's width, not `auto`: print hides the rail and its track must stay. */
-  grid-template-columns: 5.5rem minmax(16rem, 22rem) minmax(0, 1fr);
+  grid-template-columns:
+    var(--rail-width) minmax(16rem, var(--library-width))
+    minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   block-size: 100%;
 }
@@ -36,15 +38,16 @@
 
 /*
  * Under Settings and Help the pane is only there to be printed. Invisible but
- * still laid out at the Songs view's pane width (rail 5.5rem,
- * library column 22rem): at zero width the chord overlap pass clears its padding.
+ * still laid out at the Songs view's pane width (the full width less
+ * --rail-width and --library-width): at zero width the chord overlap pass
+ * clears its padding.
  */
 .pane-hidden {
   position: fixed;
   inset-block: 0;
   inset-inline-end: 0;
   box-sizing: border-box;
-  inline-size: calc(100% - 5.5rem - 22rem);
+  inline-size: calc(100% - var(--rail-width) - var(--library-width));
   visibility: hidden;
 }
 
@@ -233,12 +236,12 @@
 }
 
 /*
- * Below 900px: the rail plus one column. Not screen-only: the printed pane keeps
- * the width it has on screen.
+ * Below 900px: the rail plus one column. Not screen-only; the print block below
+ * overrides it.
  */
 @media (width < 900px) {
   .root {
-    grid-template-columns: 5.5rem minmax(0, 1fr);
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
   }
 
   .sidebar,
@@ -251,7 +254,7 @@
   }
 
   .pane-hidden {
-    inline-size: calc(100% - 5.5rem);
+    inline-size: calc(100% - var(--rail-width));
   }
 }
 
@@ -272,11 +275,15 @@
 }
 
 /*
- * The grid and the pane's padding stay as on screen: the chord padding was
- * measured at that width, and a real print does not wait to measure again.
+ * The printed pane spans the page: empty rail and library tracks, no pane
+ * padding. The chord padding need not match the screen: useChordOverlap
+ * re-measures it at the print width on `beforeprint` and print-media change,
+ * which supersedes pitfall be9774b1's "keep the grid" advice. The pane still
+ * itself must never be taken out of layout.
  */
 @media print {
   .root {
+    grid-template-columns: 0 0 minmax(0, 1fr);
     block-size: auto;
   }
 
@@ -287,9 +294,12 @@
     display: none;
   }
 
+  /* Every column, so neither lands in an empty track (`<900px` sets column 2). */
   .pane,
   .full {
+    grid-column: 1 / -1;
     overflow: visible;
+    padding-inline: 0;
   }
 
   .pane-hidden {

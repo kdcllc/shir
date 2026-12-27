@@ -56,6 +56,15 @@ describe("PrintDocument.module.css", () => {
     );
   });
 
+  it("keeps the printed print root at the literal 180mm, not auto", () => {
+    const rule =
+      /:root\[data-printing="export"\]\s+\[data-print-root\]\s*\{([^}]*)\}/u.exec(
+        mediaPrint(),
+      )?.[1];
+    expect(rule).toMatch(/(?:^|[\s;])inline-size\s*:\s*180mm\s*;/u);
+    expect(rule).not.toMatch(/inline-size\s*:\s*auto/u);
+  });
+
   it("breaks pages between songs and after the cover, keeps headers with their song", () => {
     const print = mediaPrint();
     expect(print).toMatch(

@@ -131,23 +131,36 @@ function boxGap(a: HTMLElement, b: HTMLElement): number {
   return Math.max(rb.left - ra.right, ra.left - rb.right);
 }
 
+/**
+ * The only writer of the pass's padding; `px <= 0` removes it. WebKit does not re-lay out an
+ * absolutely positioned child of an inline when that inline's padding changes: a padded
+ * anchor's own chord box keeps its old place, so it never separates from the next one and
+ * the pass pads again and again. Moving the box's inset and back forces the layout; unlike
+ * `display: none` it keeps focus on a chord button inside the box.
+ */
+function setPadding(el: HTMLElement, px: number): void {
+  if (px > 0) el.style.setProperty("padding-inline-end", `${px}px`);
+  else el.style.removeProperty("padding-inline-end");
+  const box = el.querySelector<HTMLElement>(":scope > [data-chord-box]");
+  if (!box) return;
+  box.style.setProperty("inset-inline-start", "1px");
+  void box.offsetWidth; // flush layout while the box is moved
+  box.style.removeProperty("inset-inline-start");
+}
+
 function addPadding(el: HTMLElement, px: number, padded: Set<HTMLElement>) {
   const current = padded.has(el)
     ? parseFloat(el.style.getPropertyValue("padding-inline-end")) || 0
     : 0;
-  el.style.setProperty("padding-inline-end", `${current + px}px`);
+  setPadding(el, current + px);
   padded.add(el);
 }
 
 function removePadding(el: HTMLElement, px: number, padded: Set<HTMLElement>) {
   const current =
     parseFloat(el.style.getPropertyValue("padding-inline-end")) || 0;
-  if (current - px > 0) {
-    el.style.setProperty("padding-inline-end", `${current - px}px`);
-  } else {
-    el.style.removeProperty("padding-inline-end");
-    padded.delete(el);
-  }
+  setPadding(el, current - px);
+  if (current - px <= 0) padded.delete(el);
 }
 
 /**
@@ -197,7 +210,7 @@ function padPair(
     if (boxGap(earlier, later) - before >= pad / 2) return true;
     if (had) removePadding(el, pad, padded);
     else {
-      el.style.removeProperty("padding-inline-end");
+      setPadding(el, 0);
       padded.delete(el);
     }
   }
@@ -211,7 +224,7 @@ export function runOverlapPass(
   root: HTMLElement,
   padded: Set<HTMLElement>,
 ): void {
-  for (const el of padded) el.style.removeProperty("padding-inline-end");
+  for (const el of padded) setPadding(el, 0);
   padded.clear();
   const lines = root.querySelectorAll<HTMLElement>('[data-line="lyric"]');
   for (const line of lines) {
@@ -236,9 +249,38 @@ function inlineSize(root: HTMLElement): number {
   return root.getBoundingClientRect().width;
 }
 
+/** Printable width when `--chord-print-inline-size` is unset: A4 minus 2 x 15 mm margins. */
+const PRINT_INLINE_SIZE = "180mm";
+
+/**
+ * Calls `onPrint(true)` before a print (or when print media applies) and `onPrint(false)` after.
+ * Returns the unsubscribe function.
+ */
+function watchPrint(onPrint: (printing: boolean) => void): () => void {
+  const before = () => onPrint(true);
+  const after = () => onPrint(false);
+  window.addEventListener("beforeprint", before);
+  window.addEventListener("afterprint", after);
+  const media =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("print")
+      : undefined;
+  const change = (e: MediaQueryListEvent) => onPrint(e.matches);
+  if (media?.addEventListener) media.addEventListener("change", change);
+  else media?.addListener?.(change);
+  return () => {
+    window.removeEventListener("beforeprint", before);
+    window.removeEventListener("afterprint", after);
+    if (media?.removeEventListener) media.removeEventListener("change", change);
+    else media?.removeListener?.(change);
+  };
+}
+
 /**
  * B4: runs the overlap pass after layout, and again on root inline-size change,
- * font loading and `document.fonts.ready`. Returns the completed-pass count.
+ * font loading and `document.fonts.ready`. While printing, the root is pinned to the
+ * printable width (`--chord-print-inline-size`) and measured there, synchronously,
+ * so the printed width equals the measured one. Returns the completed-pass count.
  */
 export function useChordOverlap(
   rootRef: RefObject<HTMLElement | null>,
@@ -259,6 +301,27 @@ export function useChordOverlap(
     };
     run();
 
+    // The root's own inline style while it is pinned for print; null when not pinned.
+    let unpinned: string | null = null;
+    const unpin = () => {
+      if (unpinned === null) return;
+      // An empty value removes the property.
+      root.style.setProperty("inline-size", unpinned);
+      unpinned = null;
+    };
+    const unwatchPrint = watchPrint((printing) => {
+      if (printing) {
+        unpinned ??= root.style.getPropertyValue("inline-size");
+        const width = getComputedStyle(root)
+          .getPropertyValue("--chord-print-inline-size")
+          .trim();
+        root.style.setProperty("inline-size", width || PRINT_INLINE_SIZE);
+      } else {
+        unpin();
+      }
+      run();
+    });
+
     let ro: ResizeObserver | undefined;
     if (typeof ResizeObserver !== "undefined") {
       ro = new ResizeObserver(() => {
@@ -275,7 +338,9 @@ export function useChordOverlap(
 
     return () => {
       cancelled = true;
-      for (const el of padded) el.style.removeProperty("padding-inline-end");
+      unwatchPrint();
+      unpin();
+      for (const el of padded) setPadding(el, 0);
       ro?.disconnect();
       fonts?.removeEventListener?.("loadingdone", run);
     };
