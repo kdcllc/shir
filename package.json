@@ -15,15 +15,20 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "tauri": "pnpm --filter desktop tauri",
-    "test:e2e": "pnpm --filter e2e run e2e"
+    "test:e2e": "pnpm --filter e2e run e2e",
+    "design:gate": "bash .claude/skills/software-design/scripts/gate --scope full --harness none",
+    "rust:gate": "bash scripts/rust-gate.sh"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
     "@types/node": "catalog:",
+    "dependency-cruiser": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
     "eslint-plugin-react-refresh": "catalog:",
     "globals": "catalog:",
+    "knip": "catalog:",
+    "lefthook": "catalog:",
     "prettier": "catalog:",
     "stylelint": "catalog:",
     "stylelint-config-css-modules": "catalog:",

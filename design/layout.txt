@@ -1,0 +1,21 @@
+# design/layout.txt: where each stack's source lives and how it is named (software-design).
+# Grammar: .claude/skills/software-design/references/contract.md sections 10 and 11.
+# Packages map to layers (design/adr/0001-architecture.md); no files are moved for the layout.
+# No `naming ... file` or `naming ... dir` directive: the repo mixes PascalCase components,
+# camelCase modules and kebab-case package directories.
+
+layer typescript domain packages/chord-core/src  # decided g17
+layer typescript interfaces packages/chord-render/src  # decided g17
+layer typescript interfaces apps/desktop/src  # decided g17
+layer typescript interfaces apps/site/src  # decided g17
+source typescript ts tsx  # suggested
+tests typescript *.test.ts  # detected
+tests typescript *.test.tsx  # detected
+
+exclude **/node_modules/  # decided g17
+exclude **/dist/  # suggested
+exclude packages/test-fixtures/  # decided g17
+exclude e2e/  # decided g17
+exclude *.config.*  # decided g17
+exclude *.d.ts  # suggested
+exclude apps/desktop/src-tauri/  # decided g17

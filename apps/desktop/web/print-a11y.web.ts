@@ -245,6 +245,10 @@ test.describe("print media (built frontend)", () => {
       });
 
       await page.emulateMedia({ media: "print" });
+      // The print matchMedia listener runs at the next frame.
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => r(null))),
+      );
       for (const wait of [0, 3000]) {
         await page.waitForTimeout(wait);
         const { anchors, maxDelta } = await chordGeometry(page);

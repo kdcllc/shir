@@ -76,6 +76,13 @@
       "source": "anthropics/skills",
       "sourceType": "github"
     },
+    "software-design": {
+      "commit": "1cdd23631f6940b8679ba1dc14e4bfe666e7bccd",
+      "computedHash": "fda71eebab125667164f9e33de8befa5fe7ea7482845d76253d7ecc3574c4bd5",
+      "skillPath": "skills/software-design/SKILL.md",
+      "source": "kdcllc/skills",
+      "sourceType": "github"
+    },
     "tauri-development": {
       "computedHash": "517703486a5db6423c3b2b4451c65321d3fa87e744e753f312d3e6989ce15ff9",
       "skillPath": "tauri-development/SKILL.md",

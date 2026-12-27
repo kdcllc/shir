@@ -13,6 +13,16 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "g=\"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/software-design/scripts/gate\"; [ -f \"$g\" ] || exit 0; exec \"$g\" --scope closure --harness claude"
+          }
+        ]
+      }
     ]
   }
 }

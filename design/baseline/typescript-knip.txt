@@ -1,0 +1,56 @@
+knip|knip-unused-exported-types|apps/desktop/src/bindings.ts|SaveSongInput, SaveSongInput_Deserialize, SaveSongInput_Serialize
+knip|knip-unused-exported-types|apps/desktop/src/components/AboutDialog.tsx|AboutDialogProps
+knip|knip-unused-exported-types|apps/desktop/src/components/AddToSetlistDialog.tsx|AddToSetlistDialogProps
+knip|knip-unused-exported-types|apps/desktop/src/components/ConfirmDelete.tsx|ConfirmDeleteProps
+knip|knip-unused-exported-types|apps/desktop/src/components/ConfirmDeleteSetlist.tsx|ConfirmDeleteSetlistProps
+knip|knip-unused-exported-types|apps/desktop/src/components/ConfirmDiscard.tsx|ConfirmDiscardProps
+knip|knip-unused-exported-types|apps/desktop/src/components/DiagnosticsPanel.tsx|DiagnosticsPanelProps
+knip|knip-unused-exported-types|apps/desktop/src/components/EmptyState.tsx|EmptyStateProps
+knip|knip-unused-exported-types|apps/desktop/src/components/GuidedTour.tsx|GuidedTourProps
+knip|knip-unused-exported-types|apps/desktop/src/components/HelpView.tsx|HelpViewProps
+knip|knip-unused-exported-types|apps/desktop/src/components/HintButton.tsx|HintButtonProps
+knip|knip-unused-exported-types|apps/desktop/src/components/LibraryControls.tsx|LibraryControlsProps
+knip|knip-unused-exported-types|apps/desktop/src/components/MetaForm.tsx|MetaFormProps
+knip|knip-unused-exported-types|apps/desktop/src/components/NavRail.tsx|NavRailProps
+knip|knip-unused-exported-types|apps/desktop/src/components/OllamaSettings.tsx|OllamaSettingsProps
+knip|knip-unused-exported-types|apps/desktop/src/components/SearchBox.tsx|SearchBoxProps
+knip|knip-unused-exported-types|apps/desktop/src/components/SetlistsPanel.tsx|SetlistsPanelProps
+knip|knip-unused-exported-types|apps/desktop/src/components/ShortcutSheet.tsx|ShortcutSheetProps
+knip|knip-unused-exported-types|apps/desktop/src/components/SongDiagrams.tsx|SongDiagramsProps
+knip|knip-unused-exported-types|apps/desktop/src/components/SongHeader.tsx|SongHeaderProps
+knip|knip-unused-exported-types|apps/desktop/src/components/SongIndex.tsx|SongIndexProps
+knip|knip-unused-exported-types|apps/desktop/src/components/SongList.tsx|SongListProps
+knip|knip-unused-exported-types|apps/desktop/src/components/UpdateBanner.tsx|UpdateBannerProps
+knip|knip-unused-exported-types|apps/desktop/src/components/VisualEditor.tsx|VisualEditorProps
+knip|knip-unused-exported-types|apps/desktop/src/components/useReorderDrag.ts|ReorderHandleProps, ReorderDrag
+knip|knip-unused-exported-types|apps/desktop/src/deleteSongs.ts|DeleteOutcome
+knip|knip-unused-exported-types|apps/desktop/src/diagramPrefs.ts|DiagramPrefs
+knip|knip-unused-exported-types|apps/desktop/src/export/columnWidths.ts|WidthOptions
+knip|knip-unused-exported-types|apps/desktop/src/files.ts|DocError, DocErrorKind, DocumentText, FileError, FileErrorKind, FileReadErrorKind, DocumentReadErrorKind, FileWriteErrorKind
+knip|knip-unused-exported-types|apps/desktop/src/helpPrefs.ts|HelpPrefs
+knip|knip-unused-exported-types|apps/desktop/src/ollama.ts|OllamaError, OllamaModel, OllamaVersion
+knip|knip-unused-exported-types|apps/desktop/src/setlists.ts|ExportSource
+knip|knip-unused-exported-types|apps/desktop/src/shortcuts.ts|Shortcut
+knip|knip-unused-exported-types|apps/desktop/src/storage.ts|DbError, StorageErrorKind
+knip|knip-unused-exported-types|apps/desktop/src/updatePrefs.ts|UpdatePrefs
+knip|knip-unused-exported-types|apps/desktop/src/useHistory.ts|HistoryState, HistoryAction, History
+knip|knip-unused-exported-types|apps/site/src/app/downloads.ts|ArchId, Pick
+knip|knip-unused-exported-types|apps/site/src/app/i18n/index.ts|Dict
+knip|knip-unused-exported-types|e2e/src/profile.ts|LaunchState
+knip|knip-unused-exported-types|e2e/src/tools.ts|ToolName, ResolvedTools
+knip|knip-unused-exported-types|e2e/src/ui.ts|Rect
+knip|knip-unused-exported-types|packages/chord-render/bidi/helpers.ts|GraphemeMeasure, BoxMeasure, LineMeasure, EdgeError, WrapReport, WordRect
+knip|knip-unused-exported-types|packages/chord-render/src/overlap.ts|InlineSpan
+knip|knip-unused-exported-types|packages/chord-render/src/svguitarAdapter.ts|SvguitarFinger, SvguitarBarre, SvguitarChord
+knip|knip-unused-exports|apps/desktop/src/export/index.ts|PrintDocument, buildDocx, exportFileName
+knip|knip-unused-exports|apps/desktop/src/export/testSupport.ts|fixtureSource
+knip|knip-unused-exports|apps/desktop/src/files.ts|SONG_FILE_EXTENSIONS
+knip|knip-unused-exports|apps/desktop/src/uiReady.ts|UI_READY_EVENT
+knip|knip-unused-exports|apps/desktop/src/useUpdates.ts|STARTUP_DELAY_MS
+knip|knip-unused-exports|apps/desktop/src/visualKeys.ts|trackLine
+knip|knip-unused-exports|apps/site/src/app/downloads.ts|LATEST_API, FETCH_TIMEOUT_MS
+knip|knip-unused-exports|e2e/src/profile.ts|createProfile, removeProfile, writeWrapper, launchState
+knip|knip-unused-exports|e2e/src/tools.ts|INSTALL_HINTS
+knip|knip-unused-exports|e2e/src/ui.ts|waitForShell
+knip|knip-unused-exports|packages/chord-render/bidi/helpers.ts|isRendered, lineDirection, expectedEdge, intersects
+knip|knip-unused-exports|packages/chord-render/src/overlap.ts|runOverlapPass

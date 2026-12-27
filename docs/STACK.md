@@ -95,3 +95,6 @@ JavaScript dependencies are pinned to exact versions in the `catalog:` of `pnpm-
 | JetBrains Mono                           | `@fontsource/jetbrains-mono`    | 5.3.0                                    | npm       | installed (G1)  |
 | docx (Word export)                       | `docx`                          | 9.15.2                                   | npm       | installed (G10) |
 | fflate (test-only unzip)                 | `fflate`                        | 0.8.3                                    | npm       | installed (G10) |
+| Knip (unused code)                       | `knip`                          | 5.88.1                                   | npm       | installed (G17) |
+| dependency-cruiser                       | `dependency-cruiser`            | 18.9.1                                   | npm       | installed (G17) |
+| Lefthook (git hooks)                     | `lefthook`                      | 2.3.3                                    | npm       | installed (G17) |
