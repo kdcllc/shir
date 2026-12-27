@@ -59,8 +59,8 @@ B7 (editor input direction), B8 (UI chrome) and B9 (importer) are implemented as
 
 **B8** `<html lang dir>` follows the UI language (`applyDocumentLocale` in
 `apps/desktop/src/i18n/locale.ts`, called from `main.tsx` at startup and from `setLocale` in
-`apps/desktop/src/i18n/index.ts` when the language switch `components/LocaleToggle.tsx` changes
-it): `he` gives `dir="rtl"`, `en` gives `ltr`. The
+`apps/desktop/src/i18n/index.ts` when the language switch `components/LocaleToggle.tsx` (in the
+navigation rail footer) or the Language choice in Settings > General changes it): `he` gives `dir="rtl"`, `en` gives `ltr`. The
 chrome mirrors through logical CSS, and the Hebrew chrome font is set by `html[lang="he"]`
 (`apps/desktop/src/styles/global.css`). Desktop source stylesheets contain no `:lang(` selector
 (`scripts/g8-contract.test.ts` (b)); the built-CSS guard is the `cssTarget` statement under
@@ -224,6 +224,7 @@ woff2 files from `@fontsource` packages: Noto Sans Hebrew (400, 700), Noto Serif
 Under `@media print` in `SongView.module.css`: black text on no background, `break-inside: avoid`
 on lines, chord boxes stay absolutely positioned above their lyric (`inset-block-end: 100%`), and
 `[data-ui-chrome]` is hidden with `display: none !important`. Checklist item 6 covers it.
+Print is forced black on white in every theme (`apps/desktop/src/styles/global.css`).
 
 Export print root (`apps/desktop/src/export/PrintDocument.module.css`, `printExport.ts`). The setlist
 and song exports (Print, Export PDF) mount a `PrintDocument` (`data-print-root`) appended to `body`.
