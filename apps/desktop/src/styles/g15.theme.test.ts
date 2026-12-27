@@ -155,3 +155,30 @@ describe("stylesheets follow the forced theme", () => {
     );
   });
 });
+
+describe("locale toggle, song list and song header colours", () => {
+  const modules = ["LocaleToggle", "SongIndex", "SongHeader"].map(
+    (n) => `components/${n}.module.css`,
+  );
+
+  it.each(modules)("%s uses tokens, not system colours", (file) => {
+    expect(
+      read(file).match(
+        /\b(?:GrayText|ButtonText|HighlightText|ButtonFace|Highlight)\b/giu,
+      ),
+    ).toBeNull();
+  });
+
+  it.each(modules)("%s dims nothing but disabled controls", (file) => {
+    const dimmed = [...read(file).matchAll(/([^{}]+)\{([^{}]*)\}/gu)]
+      .filter(([, selector, body]) =>
+        [...body!.matchAll(/(?<![\w-])opacity\s*:\s*([\d.]+%?)/gu)].some(
+          (m) =>
+            parseFloat(m[1]!) < (m[1]!.endsWith("%") ? 100 : 1) &&
+            !selector!.includes(":disabled"),
+        ),
+      )
+      .map(([, selector]) => selector!.trim());
+    expect(dimmed).toEqual([]);
+  });
+});

@@ -329,6 +329,61 @@ test.describe("theme and display", () => {
   });
 });
 
+test.describe("text contrast of the shell", () => {
+  const expectReadable = async (target: Locator, what: string) =>
+    expect((await textContrast(target)).ratio, what).toBeGreaterThanOrEqual(
+      4.5,
+    );
+
+  for (const scheme of ["light", "dark", "system-dark"] as const) {
+    test(`locale toggle and key labels are at least 4.5:1 (${scheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({
+        colorScheme: scheme === "system-dark" ? "dark" : "light",
+      });
+      await openApp(page);
+      await chooseTheme(
+        page,
+        {
+          light: STRINGS.settingsThemeLight,
+          dark: STRINGS.settingsThemeDark,
+          "system-dark": STRINGS.settingsThemeSystem,
+        }[scheme],
+      );
+      await page.getByTestId("tab-songs").click();
+
+      for (const [id, pressed] of [
+        ["locale-en", "true"],
+        ["locale-he", "false"],
+      ] as const) {
+        const button = page.getByTestId(id);
+        await expect(button).toHaveAttribute("aria-pressed", pressed);
+        await expectReadable(button, `${id} pressed=${pressed}`);
+      }
+
+      const row = (title: string) =>
+        page
+          .getByTestId("song-list")
+          .getByTestId("song-item")
+          .filter({ hasText: title });
+      const keyOf = (title: string) => row(title).getByTestId("song-row-key");
+      await expectReadable(keyOf(KEYED.title), "key label, plain row");
+      await row(KEYED.title).hover();
+      await expectReadable(keyOf(KEYED.title), "key label, hovered row");
+      await openSong(page, KEYED.title);
+      await expect(row(KEYED.title)).toHaveAttribute("aria-current", "true");
+      await page.mouse.move(0, 0);
+      await expectReadable(keyOf(KEYED.title), "key label, current row");
+
+      const headerLabel = page
+        .getByTestId("song-header")
+        .getByText(STRINGS.key, { exact: true });
+      await expectReadable(headerLabel, "song header key label");
+    });
+  }
+});
+
 test.describe("Ollama", () => {
   async function testConnection(page: Page, script: OllamaScript) {
     await openApp(page, { ollama: script });
