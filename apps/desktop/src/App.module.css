@@ -1,6 +1,8 @@
 .root {
   display: grid;
-  grid-template-columns: auto minmax(16rem, 22rem) minmax(0, 1fr);
+
+  /* The rail's width, not `auto`: print hides the rail and its track must stay. */
+  grid-template-columns: 5.5rem minmax(16rem, 22rem) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   block-size: 100%;
 }
@@ -231,12 +233,12 @@
 }
 
 /*
- * Below 900px: the rail plus one column. The hidden one keeps its layout
- * (`visibility`), so chord positions measured in it stay correct.
+ * Below 900px: the rail plus one column. Not screen-only: the printed pane keeps
+ * the width it has on screen.
  */
-@media screen and (width < 900px) {
+@media (width < 900px) {
   .root {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 5.5rem minmax(0, 1fr);
   }
 
   .sidebar,
@@ -251,7 +253,10 @@
   .pane-hidden {
     inline-size: calc(100% - 5.5rem);
   }
+}
 
+/* The hidden column keeps its layout (`visibility`), so chord positions measured in it stay correct. */
+@media screen and (width < 900px) {
   .sidebar {
     border-inline-end: 0;
   }
@@ -266,9 +271,12 @@
   }
 }
 
+/*
+ * The grid and the pane's padding stay as on screen: the chord padding was
+ * measured at that width, and a real print does not wait to measure again.
+ */
 @media print {
   .root {
-    display: block;
     block-size: auto;
   }
 
@@ -282,7 +290,6 @@
   .pane,
   .full {
     overflow: visible;
-    padding: 0;
   }
 
   .pane-hidden {

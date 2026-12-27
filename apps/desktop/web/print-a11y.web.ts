@@ -109,6 +109,23 @@ async function axSubtreeText(
   return parts.join(" ");
 }
 
+/** Chord boxes, and the farthest a box's start edge is from its syllable's. */
+const chordGeometry = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => {
+    const deltas = [
+      ...document.querySelectorAll("[data-song] [data-anchor]"),
+    ].map((anchor) => {
+      const box = anchor.querySelector("[data-chord-box]") as HTMLElement;
+      const syllable = document.createRange();
+      syllable.selectNode(anchor.firstChild as Node);
+      const s = syllable.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      // `dir` on the box is its syllable's direction: the logical start edge.
+      return Math.abs(box.dir === "rtl" ? b.right - s.right : b.left - s.left);
+    });
+    return { anchors: deltas.length, maxDelta: Math.max(...deltas) };
+  });
+
 test.describe("print media (built frontend)", () => {
   test("F28: viewer chrome is hidden, song content stays", async ({ page }) => {
     await openApp(page);
@@ -201,6 +218,46 @@ test.describe("print media (built frontend)", () => {
       await expect(lyrics.nth(1)).toBeVisible();
       const chords = page.locator("[data-song] [data-chord-box]");
       await expect(chords.first()).toBeVisible();
+    });
+  }
+
+  for (const view of ["songs", "settings"] as const) {
+    // The ResizeObserver stays live: the printed pane must keep the screen's
+    // width, or the chords move under the padding measured there.
+    test(`a dense song keeps its chord layout in print from ${view}`, async ({
+      page,
+    }) => {
+      await openApp(page);
+      await openSong(page, DENSE.title);
+      await settle(page);
+      const pane = page.getByTestId("song-pane");
+      const box = () =>
+        pane.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return {
+            inlineSize: el.getBoundingClientRect().width,
+            paddingStart: style.paddingInlineStart,
+            paddingEnd: style.paddingInlineEnd,
+          };
+        });
+      const onScreen = await box();
+      if (view === "settings") {
+        await page.getByTestId("nav-settings").click();
+        await expect(page.getByTestId("settings-view")).toBeVisible();
+        await settle(page);
+      }
+
+      await page.emulateMedia({ media: "print" });
+      for (const wait of [0, 3000]) {
+        await page.waitForTimeout(wait);
+        const { anchors, maxDelta } = await chordGeometry(page);
+        expect(anchors).toBeGreaterThan(5);
+        expect.soft(maxDelta, `maxDelta after ${wait} ms`).toBeLessThan(2);
+        expect
+          .soft(await chordOverlaps(page), `overlaps after ${wait} ms`)
+          .toBe(0);
+        expect.soft(await box(), `pane after ${wait} ms`).toEqual(onScreen);
+      }
     });
   }
 
