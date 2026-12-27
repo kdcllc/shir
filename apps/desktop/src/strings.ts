@@ -278,7 +278,7 @@ export const STRINGS = {
   settingsAiPrivacy: "AI runs only against the local server you configure.",
   localModelRun: "Run with local model",
   localModelRunning: "Running…",
-  localModelCancel: "Cancel",
+  localModelCancel: "Stop",
   // prettier-ignore
   localModelSetupHint: "You can also run the prompt with a model on your computer.",
   localModelSetup: "Set up a local model in Settings",

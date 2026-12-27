@@ -338,7 +338,7 @@ export const HE: Record<EnKey | ExtraPlural, string> = {
   settingsAiPrivacy: "הבינה המלאכותית פועלת רק מול השרת המקומי שהוגדר.",
   localModelRun: "להריץ במודל מקומי",
   localModelRunning: "מריץ…",
-  localModelCancel: "לבטל",
+  localModelCancel: "לעצור",
   localModelSetupHint: "אפשר גם להריץ את ההנחיה במודל שבמחשב שלך.",
   localModelSetup: "להגדיר מודל מקומי בהגדרות",
   localModelOpenSettings: "לפתוח את ההגדרות",

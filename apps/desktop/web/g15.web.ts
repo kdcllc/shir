@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { HE } from "../src/i18n/he";
 import { STRINGS } from "../src/strings";
 import { KEYED, openApp, openSong, type OllamaScript } from "./stub";
 
@@ -65,6 +66,54 @@ const contrast = (page: Page) =>
       background: b,
     };
   });
+
+/** Every button in the set measures at least 24 by 24 CSS px. */
+async function expectTargets(buttons: Locator): Promise<void> {
+  const all = await buttons.all();
+  expect(all.length).toBeGreaterThan(0);
+  for (const target of all) {
+    const b = await box(target);
+    expect(b.width).toBeGreaterThanOrEqual(24);
+    expect(b.height).toBeGreaterThanOrEqual(24);
+  }
+}
+
+/**
+ * WCAG contrast of an element's text (or placeholder) against the backgrounds
+ * painted behind it, translucent layers composited.
+ */
+const textContrast = (target: Locator, pseudo?: "::placeholder") =>
+  target.evaluate((el, pseudoElement) => {
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    const paint = (color: string) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+    };
+    const lum = () => {
+      const data = ctx.getImageData(0, 0, 1, 1).data;
+      const [r, g, b] = [...data].slice(0, 3).map((v) => {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const layers: string[] = [];
+    for (let e: Element | null = el; e !== null; e = e.parentElement) {
+      layers.unshift(getComputedStyle(e).backgroundColor);
+    }
+    paint("#fff");
+    layers.forEach(paint);
+    const background = lum();
+    const color = getComputedStyle(el, pseudoElement ?? null).color;
+    paint(color);
+    const text = lum();
+    return {
+      color,
+      ratio:
+        (Math.max(text, background) + 0.05) /
+        (Math.min(text, background) + 0.05),
+    };
+  }, pseudo);
 
 async function chooseTheme(page: Page, name: string): Promise<void> {
   await page.getByTestId("nav-settings").click();
@@ -221,6 +270,40 @@ test.describe("theme and display", () => {
     expect((await contrast(page)).background).toBeLessThan(0.2);
   });
 
+  for (const theme of ["light", "dark"] as const) {
+    test(`Help search and topics keep 4.5:1 contrast (${theme})`, async ({
+      page,
+    }) => {
+      await openApp(page);
+      await chooseTheme(
+        page,
+        theme === "dark"
+          ? STRINGS.settingsThemeDark
+          : STRINGS.settingsThemeLight,
+      );
+      await page.getByTestId("nav-help").click();
+      const search = page.getByTestId("help-search");
+      const placeholder = await textContrast(search, "::placeholder");
+      // --text-muted, so the placeholder rule (not the input colour) was read.
+      expect(placeholder.color).toBe(
+        theme === "dark" ? "rgb(169, 169, 180)" : "rgb(86, 86, 95)",
+      );
+      expect(placeholder.ratio).toBeGreaterThanOrEqual(4.5);
+      await search.fill("a");
+      expect((await textContrast(search)).ratio).toBeGreaterThanOrEqual(4.5);
+      const topics = page.getByTestId("help-topic");
+      expect(await topics.count()).toBeGreaterThan(1);
+      for (const topic of await topics.all()) {
+        expect((await textContrast(topic)).ratio).toBeGreaterThanOrEqual(4.5);
+      }
+      // Hovered, and not the current topic.
+      await topics.last().hover();
+      expect((await textContrast(topics.last())).ratio).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    });
+  }
+
   test("font size scales the root font size", async ({ page }) => {
     await openApp(page);
     const rootSize = () =>
@@ -269,7 +352,7 @@ test.describe("Ollama", () => {
     await expect(status).toContainText(STRINGS.settingsNotRunning);
   });
 
-  async function openImport(page: Page, script: OllamaScript) {
+  async function openImport(page: Page, script: OllamaScript, lang = "en") {
     await page.addInitScript(() => {
       localStorage.setItem(
         "shir.ai",
@@ -283,12 +366,55 @@ test.describe("Ollama", () => {
         "A morning song\nG D\nWake up with the light";
     });
     await openApp(page, { ollama: script });
+    if (lang === "he") await page.getByTestId("locale-he").click();
     await page.getByTestId("ai-import").click();
     await page.getByTestId("ai-source-document").check();
     await page.getByTestId("ai-pick-document").click();
     await expect(page.getByTestId("ai-picked")).toBeVisible();
-    await page.getByRole("button", { name: STRINGS.localModelRun }).click();
+    await page
+      .getByRole("button", {
+        name: lang === "he" ? HE.localModelRun : STRINGS.localModelRun,
+      })
+      .click();
   }
+
+  for (const [lang, words] of [
+    ["en", STRINGS],
+    ["he", HE],
+  ] as const) {
+    test(`running dialog: one Cancel, one Stop, 24px targets (${lang})`, async ({
+      page,
+    }) => {
+      await openImport(page, { delayMs: 30_000 }, lang);
+      const dialog = page.getByTestId("ai-import-dialog");
+      const button = (name: string) =>
+        dialog.getByRole("button", { name, exact: true });
+      await expect(button(words.cancel)).toHaveCount(1);
+      await expect(button(words.localModelCancel)).toHaveCount(1);
+      await expectTargets(dialog.getByRole("button"));
+      await expectTargets(page.getByTestId("locale-toggle").locator("button"));
+
+      // Finished run: Run, Copy prompt, Read songs and Review are all shown.
+      await button(words.localModelCancel).click();
+      await expect(button(words.localModelRun)).toBeVisible();
+      await page
+        .getByTestId("ai-reply")
+        .fill("```chordpro\n{title: Morning Light}\n[G]Wake up\n```");
+      await page.getByTestId("ai-parse").click();
+      await expect(page.getByTestId("ai-review")).toBeVisible();
+      await expectTargets(dialog.getByRole("button"));
+    });
+  }
+
+  test("the set-up button is a 24px target", async ({ page }) => {
+    await openApp(page);
+    await page.getByTestId("ai-import").click();
+    const dialog = page.getByTestId("ai-import-dialog");
+    await expect(
+      dialog.getByRole("button", { name: STRINGS.localModelSetup }),
+    ).toBeVisible();
+    await expectTargets(dialog.getByRole("button"));
+  });
 
   test("local run puts the reply into the review list", async ({ page }) => {
     const reply =

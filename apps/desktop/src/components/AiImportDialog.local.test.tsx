@@ -55,8 +55,8 @@ function setup(props: Partial<AiImportDialogProps> = {}) {
 const runButton = () =>
   screen.queryByRole("button", { name: STRINGS.localModelRun });
 const run = () => fireEvent.click(runButton()!);
-const cancelRun = () =>
-  screen.getAllByRole("button", { name: STRINGS.localModelCancel })[0]!;
+const stopRun = () =>
+  screen.getByRole("button", { name: STRINGS.localModelCancel });
 const reply = () =>
   screen.getByRole("textbox", {
     name: STRINGS.aiReplyLabel,
@@ -109,7 +109,10 @@ describe("AiImportDialog with a local model", () => {
       "polite",
     );
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
-    expect(document.activeElement).toBe(cancelRun());
+    expect(document.activeElement).toBe(stopRun());
+    expect(
+      screen.getAllByRole("button", { name: STRINGS.cancel }),
+    ).toHaveLength(1);
     for (const radio of screen.getAllByRole("radio")) {
       expect(radio).toBeDisabled();
     }
@@ -136,7 +139,7 @@ describe("AiImportDialog with a local model", () => {
   it("cancels the same request and ignores its late reply", async () => {
     const { pending, generate, cancel } = setup();
     run();
-    fireEvent.click(cancelRun());
+    fireEvent.click(stopRun());
     expect(cancel).toHaveBeenCalledExactlyOnceWith(
       generate.mock.calls[0]![0].requestId,
     );

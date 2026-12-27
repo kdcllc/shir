@@ -26,6 +26,14 @@
   outline: 2px solid Highlight;
 }
 
+/* WCAG 2.5.8 target size for every button in the dialog. */
+.dialog button {
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+}
+
 .title {
   margin-block: 0 0.75rem;
   font-size: 1.05rem;
@@ -125,8 +133,6 @@
 }
 
 .run {
-  padding-block: 0.35rem;
-  padding-inline: 0.75rem;
   border: 1px solid var(--accent);
   border-radius: var(--radius-md);
   background: var(--accent);

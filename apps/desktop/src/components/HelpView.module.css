@@ -30,6 +30,18 @@
 .side input {
   box-sizing: border-box;
   inline-size: 100%;
+  appearance: none;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.side input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 .count {
@@ -46,11 +58,24 @@
 
 .topics button {
   inline-size: 100%;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
   text-align: start;
+  cursor: pointer;
+}
+
+.topics button:hover {
+  background: var(--surface-sunken);
 }
 
 .topics button[aria-current="true"] {
-  border-inline-start: 4px solid var(--accent, Highlight);
+  border-inline-start: 4px solid var(--accent);
+  background: var(--accent-wash);
   font-weight: 700;
 }
 

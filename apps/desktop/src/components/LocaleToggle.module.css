@@ -7,8 +7,10 @@
 }
 
 .button {
-  padding-block: 0.2rem;
-  padding-inline: 0.5rem;
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
   border: 0;
   background: ButtonFace;
   color: ButtonText;
