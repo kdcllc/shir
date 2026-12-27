@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from "react";
 import { useT } from "../i18n";
+import { HintButton } from "./HintButton";
 import type { LanguageFilter, SortOrder } from "../libraryView";
 import styles from "./LibraryControls.module.css";
 
@@ -74,6 +75,27 @@ export function LibraryControls({
       aria-label={t("libraryView")}
       data-ui-chrome
     >
+      <div className={styles.row}>
+        <div
+          className={styles.filter}
+          role="radiogroup"
+          aria-label={t("filterLanguage")}
+        >
+          <button data-testid="library-filter-all" {...radio("all", 0)}>
+            {labels.all}
+          </button>
+          <button data-testid="library-filter-he" {...radio("he", 1)}>
+            {labels.he}
+          </button>
+          <button data-testid="library-filter-en" {...radio("en", 2)}>
+            {labels.en}
+          </button>
+          <button data-testid="library-filter-mixed" {...radio("mixed", 3)}>
+            {labels.mixed}
+          </button>
+        </div>
+        <HintButton label={t("hintFilters")}>{t("hintFiltersBody")}</HintButton>
+      </div>
       <label className={styles.sort}>
         <span>{t("sortLabel")}</span>
         <select
@@ -88,24 +110,6 @@ export function LibraryControls({
           <option value="updated">{t("sortUpdated")}</option>
         </select>
       </label>
-      <div
-        className={styles.filter}
-        role="radiogroup"
-        aria-label={t("filterLanguage")}
-      >
-        <button data-testid="library-filter-all" {...radio("all", 0)}>
-          {labels.all}
-        </button>
-        <button data-testid="library-filter-he" {...radio("he", 1)}>
-          {labels.he}
-        </button>
-        <button data-testid="library-filter-en" {...radio("en", 2)}>
-          {labels.en}
-        </button>
-        <button data-testid="library-filter-mixed" {...radio("mixed", 3)}>
-          {labels.mixed}
-        </button>
-      </div>
     </div>
   );
 }

@@ -1,14 +1,26 @@
+.box {
+  position: relative;
+  display: flex;
+}
+
 .input {
   box-sizing: border-box;
   inline-size: 100%;
-  padding-block: 0.4rem;
-  padding-inline: 0.6rem;
-  border: 1px solid GrayText;
-  border-radius: 0.375rem;
-  background: Canvas;
-  color: CanvasText;
+  min-block-size: 44px;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 2px solid var(--border, GrayText);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised, Canvas);
+  color: var(--text, CanvasText);
   font: inherit;
+  text-overflow: ellipsis;
   text-align: start;
+}
+
+/* Room for the clear button once there is a query. */
+.input:not(:placeholder-shown) {
+  padding-inline-end: 2.5rem;
 }
 
 .input:focus-visible {
@@ -19,4 +31,21 @@
 .input:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* The clear button below replaces the engine's own. */
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-1);
+  min-inline-size: 2.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted, GrayText);
+  font: inherit;
+  cursor: pointer;
 }

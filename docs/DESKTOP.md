@@ -1089,11 +1089,10 @@ Coordinates have two meanings:
 | `setlist-select`                | `<button>`                 | Selects the setlist; `aria-current="true"` on the selected one                 |
 | `setlists-empty`                | `<p>`                      | Empty state of the setlists panel                                              |
 | `setlists-panel`                | `<div>`                    | The sidebar setlists panel                                                     |
-| `sidebar-panel-setlists`        | `<div role="tabpanel">`    | The Setlists sidebar content; labelled by the Setlists tab                     |
-| `sidebar-panel-songs`           | `<div role="tabpanel">`    | The Songs sidebar content; labelled by the Songs tab                           |
-| `sidebar-tabs`                  | `<div role="tablist">`     | The Songs / Setlists switch                                                    |
-| `tab-setlists`                  | `<button role="tab">`      | The Setlists tab; when selected, `aria-controls` is its panel id               |
-| `tab-songs`                     | `<button role="tab">`      | The Songs tab; when selected, `aria-controls` is its panel id                  |
+| `sidebar-panel-setlists`        | `<div role="region">`      | The Setlists library panel; labelled by the Setlists rail item                 |
+| `sidebar-panel-songs`           | `<div role="region">`      | The Songs library panel; labelled by the Songs rail item                       |
+| `tab-setlists`                  | `<button>`                 | Setlists rail item; `aria-current="page"` when current                         |
+| `tab-songs`                     | `<button>`                 | Songs rail item; `aria-current="page"` when current                            |
 | `ai-import`                     | `<button>`                 | Opens the Import with AI dialog                                                |
 | `ai-import-dialog`              | `<div role="dialog">`      | The Import with AI dialog                                                      |
 | `ai-source-document`            | `<input type="radio">`     | Source: extract the text from a document                                       |
