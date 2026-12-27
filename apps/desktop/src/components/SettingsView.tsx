@@ -130,7 +130,7 @@ export function SettingsView({
   }
 
   return (
-    <div className={styles.view} data-testid="settings-view">
+    <div className={styles.view} data-testid="settings-view" data-ui-chrome>
       <h1>{t("settingsTitle")}</h1>
       <div className={styles.layout}>
         <nav className={styles.nav} aria-label={t("settingsSections")}>

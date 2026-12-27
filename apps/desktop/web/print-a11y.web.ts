@@ -135,9 +135,6 @@ test.describe("print media (built frontend)", () => {
 
   for (const view of ["settings", "help"] as const) {
     test(`the ${view} view does not print`, async ({ page }) => {
-      // Product defect: the Settings and Help roots lack data-ui-chrome, so they
-      // print. Remove this line once they are hidden in print media.
-      test.fail();
       await openApp(page);
       await page.getByTestId(`nav-${view}`).click();
       await expect(page.getByTestId(`${view}-view`)).toBeVisible();

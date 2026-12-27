@@ -89,7 +89,7 @@ export function HelpView({ onStartTour, initialTopic }: HelpViewProps) {
   const topic = HELP_TOPICS.find((x) => x.id === selected) ?? HELP_TOPICS[0]!;
 
   return (
-    <div className={styles.view} data-testid="help-view">
+    <div className={styles.view} data-testid="help-view" data-ui-chrome>
       <header className={styles.header}>
         <h1>{t("helpTitle")}</h1>
         <button
