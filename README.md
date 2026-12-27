@@ -68,21 +68,39 @@ __libc_pthread_init`. The snap terminal leaks `GTK_PATH`, `LOCPATH`, `GIO_MODULE
 
 ## Root scripts
 
-| Script               | What it does                                                    |
-| -------------------- | --------------------------------------------------------------- |
-| `pnpm lint`          | ESLint over the repo, zero warnings allowed                     |
-| `pnpm typecheck`     | Root `tsc --noEmit`, then each workspace's `typecheck` script   |
-| `pnpm test`          | Root Vitest run, then each workspace's `test` script            |
-| `pnpm stylelint`     | Stylelint over all CSS, zero warnings allowed                   |
-| `pnpm check:samples` | Fails when a file under `samples/` has no row in `LICENSES.md`  |
-| `pnpm format`        | Prettier, write mode                                            |
-| `pnpm format:check`  | Prettier, check mode                                            |
-| `pnpm tauri`         | Runs the Tauri CLI of the `desktop` workspace (`dev`, `build`…) |
-| `pnpm test:e2e`      | Real-app WebdriverIO E2E suite (`e2e` workspace)                |
+| Script               | What it does                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------- |
+| `pnpm lint`          | ESLint over the repo, zero warnings allowed                                                        |
+| `pnpm typecheck`     | Root `tsc --noEmit`, then each workspace's `typecheck` script                                      |
+| `pnpm test`          | Root Vitest run, then each workspace's `test` script                                               |
+| `pnpm stylelint`     | Stylelint over all CSS, zero warnings allowed                                                      |
+| `pnpm check:samples` | Fails when a file under `samples/` has no row in `LICENSES.md`                                     |
+| `pnpm format`        | Prettier, write mode                                                                               |
+| `pnpm format:check`  | Prettier, check mode                                                                               |
+| `pnpm tauri`         | Runs the Tauri CLI of the `desktop` workspace (`dev`, `build`…)                                    |
+| `pnpm test:e2e`      | Real-app WebdriverIO E2E suite (`e2e` workspace)                                                   |
+| `pnpm design:gate`   | Full software-design gate (`.claude/skills/software-design/scripts/gate`); auto-fixes, then checks |
+| `pnpm rust:gate`     | `scripts/rust-gate.sh`: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo machete`           |
 
 Built-frontend Playwright print and accessibility checks of the desktop app run with
 `pnpm --filter desktop test:web`.
 Run selected desktop Vitest files with `pnpm --filter desktop exec vitest run <pattern>`.
+
+## Design gates
+
+The design gates check formatting, lint, types, package boundaries, unused code and the Rust crate.
+
+- **On stop** — the Claude Code Stop hook runs the closure gate, scoped to changes
+  (`.claude/settings.json`).
+- **On push** — the git pre-push hook runs the full design gate and the Rust gate (`lefthook.yml`).
+  Activate it once per clone with `pnpm exec lefthook install`; pnpm does not run lefthook's
+  postinstall (`onlyBuiltDependencies` in `pnpm-workspace.yaml`).
+- **Node** — use the version in `.nvmrc` (and `engines` in `package.json`). Under another Node the
+  gate prints a `software-design: skipped` notice, which is not a pass.
+- **Baseline** — existing violations are recorded in `design/baseline/` and
+  `.dependency-cruiser-known-violations.json`, so only new ones fail.
+
+The architecture rules are in [ADR 0001](design/adr/0001-architecture.md).
 
 ## Repository layout
 
@@ -129,6 +147,13 @@ pushes and manual runs, where macOS bundles only the `.app` with `--bundles app`
 launch smoke (including macOS). On Linux only it runs the WebdriverIO
 E2E (`pnpm test:e2e`, with `webkit2gtk-driver`, generated `he_IL`/`en_US` locales and
 `tauri-driver` pinned to 2.1.0). Debug bundles are uploaded when they were built.
+
+`.github/workflows/design-gates.yml` (workflow `Design gates`) runs on pull requests and on pushes
+to `main`, with two `ubuntu-22.04` jobs: `typescript` installs dependencies with
+`pnpm install --frozen-lockfile` and runs `pnpm design:gate`; `rust` installs the Linux
+dependencies, the stable Rust toolchain (rustfmt, clippy) and `cargo-machete`, then runs
+`bash scripts/rust-gate.sh`. The wiring is covered by `scripts/g17-contract.test.ts`, which runs
+with `pnpm test`.
 
 ## Releases
 
