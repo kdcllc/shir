@@ -11,7 +11,7 @@
 }
 
 .label {
-  color: GrayText;
+  color: var(--text-muted);
   font-size: 0.85rem;
 }
 
@@ -30,13 +30,13 @@
 
 .input:focus-visible,
 .panel button:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
 .empty {
   margin: 0;
-  color: GrayText;
+  color: var(--text-muted);
 }
 
 .list {
@@ -71,11 +71,11 @@
 }
 
 .select:hover {
-  background: ButtonFace;
+  background: var(--surface-raised);
 }
 
 .select[aria-current="true"] {
-  border-color: Highlight;
+  border-color: var(--accent);
   font-weight: 600;
 }
 
@@ -84,7 +84,7 @@
 }
 
 .count {
-  color: GrayText;
+  color: var(--text-muted);
   font-size: 0.8rem;
   font-weight: 400;
 }

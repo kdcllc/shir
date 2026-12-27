@@ -6,7 +6,7 @@
   box-sizing: border-box;
   inline-size: var(--tour-width);
   block-size: var(--tour-height);
-  border: 3px solid var(--focus-ring, Highlight);
+  border: 3px solid var(--focus-ring);
   border-radius: 0.5rem;
   box-shadow: 0 0 0 100vmax var(--backdrop, transparent);
   pointer-events: none;
@@ -20,7 +20,7 @@
   max-block-size: calc(100vh - 1rem);
   overflow: auto;
   padding: 1rem;
-  border: 1px solid var(--border, GrayText);
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: var(--surface-raised, Canvas);
   color: var(--text, CanvasText);
@@ -45,7 +45,7 @@
 
 .tour:focus-visible,
 .actions button:focus-visible {
-  outline: 2px solid var(--focus-ring, Highlight);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

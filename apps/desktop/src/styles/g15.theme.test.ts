@@ -165,14 +165,6 @@ describe("locale toggle, list, header and control colours", () => {
     "LibraryControls",
   ].map((n) => `components/${n}.module.css`);
 
-  it.each(modules)("%s uses tokens, not system colours", (file) => {
-    expect(
-      read(file).match(
-        /\b(?:GrayText|ButtonText|HighlightText|ButtonFace|Highlight)\b/giu,
-      ),
-    ).toBeNull();
-  });
-
   it.each(modules)("%s dims nothing but disabled controls", (file) => {
     const dimmed = [...read(file).matchAll(/([^{}]+)\{([^{}]*)\}/gu)]
       .filter(([, selector, body]) =>
@@ -184,5 +176,23 @@ describe("locale toggle, list, header and control colours", () => {
       )
       .map(([, selector]) => selector!.trim());
     expect(dimmed).toEqual([]);
+  });
+});
+
+describe("no system colours", () => {
+  const styles = readdirSync(path.join(src, "styles"))
+    .filter((f) => f.endsWith(".css"))
+    .map((f) => `styles/${f}`);
+
+  it("no desktop stylesheet names a system colour keyword", () => {
+    expect(styles.length).toBeGreaterThan(1);
+    const hits = [...moduleCss, ...styles].flatMap((f) =>
+      [
+        ...read(f).matchAll(
+          /(?<![\w-])(?:GrayText|Highlight|HighlightText|ButtonFace|ButtonText)(?![\w-])/giu,
+        ),
+      ].map((m) => `${f}: ${m[0]}`),
+    );
+    expect(hits).toEqual([]);
   });
 });

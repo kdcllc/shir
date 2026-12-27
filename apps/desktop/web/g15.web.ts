@@ -559,3 +559,196 @@ test.describe("Hebrew layout", () => {
     );
   });
 });
+
+/** Marks every visible, enabled element under `root` that paints its own text. */
+const markText = (root: Locator) =>
+  root.evaluate((scope) => {
+    for (const el of document.querySelectorAll("[data-sweep]")) {
+      el.removeAttribute("data-sweep");
+    }
+    const shown = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      if (r.width <= 1 || r.height <= 1) return false;
+      if (getComputedStyle(el).visibility !== "visible") return false;
+      for (let e: Element | null = el; e !== null; e = e.parentElement) {
+        if (getComputedStyle(e).opacity === "0") return false;
+      }
+      return true;
+    };
+    const found: { placeholder: boolean; what: string }[] = [];
+    for (const el of [scope, ...scope.querySelectorAll("*")]) {
+      if (!(el instanceof HTMLElement) || el.tagName === "OPTION") continue;
+      if (el.closest(":disabled, [aria-disabled='true']")) continue;
+      const field =
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement ||
+        (el instanceof HTMLInputElement &&
+          !["checkbox", "radio", "range", "file", "hidden"].includes(el.type));
+      const ownText = [...el.childNodes].some(
+        (n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim() !== "",
+      );
+      if (!(field || ownText) || !shown(el)) continue;
+      const placeholder =
+        (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) &&
+        el.value === "" &&
+        el.placeholder !== "";
+      el.dataset.sweep = String(found.length);
+      found.push({
+        placeholder,
+        what: `${el.tagName.toLowerCase()}.${el.className} ${
+          el.dataset.testid ?? ""
+        } "${(el.textContent ?? "").trim().slice(0, 30)}"`,
+      });
+    }
+    return found;
+  });
+
+/**
+ * WebKit computes the UA default `background-color` for a natively painted
+ * control even when it paints a dark one, so `textContrast` cannot see that
+ * background. For those controls only, returns the ratio against the most
+ * frequent painted pixel; null for every other element.
+ */
+async function paintedContrast(target: Locator): Promise<number | null> {
+  const native = await target.evaluate((el) => {
+    if (!(el instanceof HTMLButtonElement || el instanceof HTMLSelectElement)) {
+      return false;
+    }
+    const probe = document.createElement(el.tagName);
+    document.body.append(probe);
+    const ua = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const style = getComputedStyle(el);
+    return style.appearance !== "none" && style.backgroundColor === ua;
+  });
+  if (!native) return null;
+  const png = (await target.screenshot()).toString("base64");
+  return target.evaluate(async (el, data) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(
+      new Blob([bytes], { type: "image/png" }),
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+    const counts = new Map<string, number>();
+    for (let i = 0; i < pixels.length; i += 4) {
+      const key = `rgb(${pixels[i]}, ${pixels[i + 1]}, ${pixels[i + 2]})`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const background = [...counts].sort((a, b) => b[1] - a[1])[0]![0];
+    const lum = (color: string) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data]
+        .slice(0, 3)
+        .map((v) => {
+          const s = v / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const a = lum(getComputedStyle(el).color);
+    const b = lum(background);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }, png);
+}
+
+async function expectAllReadable(root: Locator, view: string): Promise<void> {
+  const found = await markText(root);
+  expect(found.length, view).toBeGreaterThan(0);
+  const failures: string[] = [];
+  for (const [i, { placeholder, what }] of found.entries()) {
+    const target = root.page().locator(`[data-sweep="${i}"]`);
+    const computed = await textContrast(
+      target,
+      placeholder ? "::placeholder" : undefined,
+    );
+    const { color } = computed;
+    let { ratio } = computed;
+    if (ratio < 4.5) ratio = (await paintedContrast(target)) ?? ratio;
+    if (ratio < 4.5) failures.push(`${what} ${color} ${ratio.toFixed(2)}`);
+  }
+  expect.soft(failures, view).toEqual([]);
+}
+
+test.describe("contrast sweep of every text element", () => {
+  for (const scheme of ["light", "dark", "system-dark"] as const) {
+    test(`views and dialogs are at least 4.5:1 (${scheme})`, async ({
+      page,
+    }) => {
+      test.slow();
+      await page.emulateMedia({
+        colorScheme: scheme === "system-dark" ? "dark" : "light",
+      });
+      await openApp(page);
+      await chooseTheme(
+        page,
+        {
+          light: STRINGS.settingsThemeLight,
+          dark: STRINGS.settingsThemeDark,
+          "system-dark": STRINGS.settingsThemeSystem,
+        }[scheme],
+      );
+      await page.getByTestId("tab-songs").click();
+      const body = page.locator("body");
+
+      await openSong(page, KEYED.title);
+      await page.mouse.move(0, 0);
+      await expectAllReadable(body, "songs view");
+
+      await page.getByTestId("select-songs").click();
+      await page
+        .getByTestId("song-item")
+        .filter({ hasText: KEYED.title })
+        .first()
+        .click();
+      await page.getByTestId("add-selected-to-setlist").click();
+      await page.getByTestId("add-to-setlist-name").fill("Evening set");
+      await expectAllReadable(
+        page.getByTestId("add-to-setlist"),
+        "add-to-setlist dialog",
+      );
+      await page.getByTestId("add-to-setlist-confirm").click();
+      await page.getByTestId("select-done").click();
+
+      await page.getByTestId("tab-setlists").click();
+      await page.getByTestId("setlist-select").first().click();
+      await expect(page.getByTestId("setlist-entry")).toHaveCount(1);
+      await page.mouse.move(0, 0);
+      await expectAllReadable(body, "setlists view");
+
+      await page.getByTestId("tab-songs").click();
+      await openSong(page, KEYED.title);
+      await page.getByTestId("edit-song").click();
+      await expect(page.getByTestId("editor-visual")).toBeVisible();
+      await page
+        .locator('[data-testid="visual-line"][data-kind="lyric"]')
+        .first()
+        .locator('[data-pos="1"]')
+        .click();
+      await expect(page.getByTestId("chord-picker")).toBeVisible();
+      await expectAllReadable(body, "editor, visual tab with chord picker");
+      await page.getByTestId("chord-close").click();
+      await page.getByTestId("editor-tab-source").click();
+      await expect(page.getByTestId("editor-input")).toBeVisible();
+      await expectAllReadable(body, "editor, source tab");
+      await page.getByTestId("editor-cancel").click();
+
+      await page.getByTestId("ai-import").click();
+      await expectAllReadable(
+        page.getByTestId("ai-import-dialog"),
+        "AI import dialog",
+      );
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("ai-import-dialog")).toHaveCount(0);
+
+      await page.getByTestId("about-open").click();
+      await expect(page.getByTestId("about-dialog")).toBeVisible();
+      await expectAllReadable(page.getByTestId("about-dialog"), "About dialog");
+    });
+  }
+});

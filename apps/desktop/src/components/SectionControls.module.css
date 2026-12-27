@@ -11,7 +11,7 @@
   box-sizing: border-box;
   padding-block: 0.3rem;
   padding-inline: 0.5rem;
-  border: 1px solid GrayText;
+  border: 1px solid var(--border);
   border-radius: 0.375rem;
   background: Canvas;
   color: CanvasText;
@@ -30,7 +30,7 @@
 
 .kind:focus-visible,
 .label:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 

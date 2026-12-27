@@ -13,7 +13,7 @@
   max-inline-size: 28rem;
   padding-block: 1rem;
   padding-inline: 1.25rem;
-  border: 1px solid GrayText;
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: Canvas;
   color: CanvasText;
@@ -21,7 +21,7 @@
 }
 
 .dialog:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring);
 }
 
 .title {

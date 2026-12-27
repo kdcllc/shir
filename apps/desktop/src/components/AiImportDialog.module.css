@@ -16,14 +16,14 @@
   max-block-size: 100%;
   padding-block: 1rem;
   padding-inline: 1.25rem;
-  border: 1px solid GrayText;
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: Canvas;
   color: CanvasText;
 }
 
 .dialog:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring);
 }
 
 /* WCAG 2.5.8 target size for every button in the dialog. */
@@ -85,13 +85,13 @@
   flex-basis: 100%;
   margin-block: 0;
   font-size: 0.85rem;
-  color: GrayText;
+  color: var(--text-muted);
 }
 
 .hint {
   margin-block: 0.25rem;
   font-size: 0.85rem;
-  color: GrayText;
+  color: var(--text-muted);
 }
 
 .error {
