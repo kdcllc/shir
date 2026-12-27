@@ -5,7 +5,16 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: var(--backdrop, rgb(0 0 0 / 40%));
+  background: var(--backdrop, transparent);
+}
+
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .backdrop {
+    background: var(
+      --backdrop,
+      color-mix(in srgb, CanvasText 40%, transparent)
+    );
+  }
 }
 
 .dialog {
@@ -30,4 +39,14 @@
   display: flex;
   gap: 0.25rem;
   margin: 0;
+}
+
+.dialog button {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+.dialog:focus-visible,
+.dialog button:focus-visible {
+  outline: 2px solid var(--focus-ring, Highlight);
 }

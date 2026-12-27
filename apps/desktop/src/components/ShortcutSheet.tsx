@@ -14,7 +14,13 @@ export function ShortcutSheet({ onClose }: ShortcutSheetProps) {
   const titleId = useId();
   const { dialog, first, onKeyDown } = useDialogFocus(onClose);
   return (
-    <div className={styles.backdrop} data-ui-chrome>
+    <div
+      className={styles.backdrop}
+      data-ui-chrome
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
         ref={dialog}
         role="dialog"

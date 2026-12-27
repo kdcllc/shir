@@ -5,3 +5,84 @@
   color: var(--text, CanvasText);
   text-align: start;
 }
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.header button,
+.topics button,
+.side input {
+  min-block-size: 44px;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.side input {
+  box-sizing: border-box;
+  inline-size: 100%;
+}
+
+.count {
+  color: var(--text-muted, GrayText);
+}
+
+.topics {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topics button {
+  inline-size: 100%;
+  text-align: start;
+}
+
+.topics button[aria-current="true"] {
+  border-inline-start: 4px solid var(--accent, Highlight);
+  font-weight: 700;
+}
+
+.view :focus-visible {
+  outline: 2px solid var(--focus-ring, Highlight);
+  outline-offset: 2px;
+}
+
+.article {
+  max-inline-size: 65ch;
+  line-height: 1.6;
+}
+
+.tip {
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--border, GrayText);
+  border-radius: 0.5rem;
+}
+
+.token {
+  font-family: ui-monospace, monospace;
+}
+
+.shortcut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (width < 720px) {
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
