@@ -33,6 +33,15 @@
   margin-block: 0 0.75rem;
 }
 
+.link {
+  color: var(--accent);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .status {
   min-block-size: 1.5em;
   margin-block: 0 0.75rem;

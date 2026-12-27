@@ -195,7 +195,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
           "Review the songs in the editor and save the ones you want.",
         ),
         p(
-          "With a local model chosen in Settings, you can instead press Run with local model when the document text was extracted. The reply fills in by itself, and you can cancel while it runs.",
+          "With a local model chosen in Settings, you can instead press Run with local model when the document text was extracted. The reply fills in by itself, and you can press Stop while it runs.",
         ),
       ],
       he: [
@@ -209,7 +209,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
           "לבדוק את השירים בעורך ולשמור את הרצויים.",
         ),
         p(
-          "אם נבחר מודל מקומי בהגדרות, וטקסט המסמך חולץ, אפשר במקום זאת ללחוץ „להריץ במודל מקומי”. התשובה מתמלאת לבד, ואפשר לבטל בזמן ההרצה.",
+          "אם נבחר מודל מקומי בהגדרות, וטקסט המסמך חולץ, אפשר במקום זאת ללחוץ „להריץ במודל מקומי”. התשובה מתמלאת לבד, ואפשר ללחוץ „לעצור” בזמן ההרצה.",
         ),
       ],
     },
@@ -233,6 +233,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
           "Press Test connection, then Refresh models, and choose a model.",
         ),
         p(
+          "When you open Settings, then AI, Shir quietly asks the address for its installed models; it shows an error only after you press Test connection or Refresh models. If the address answers but is not an Ollama server, Settings says so.",
+        ),
+        p(
+          "A local run needs the song's text, not only an attached file. In Import with AI, extract the text from a document to run it with a local model.",
+        ),
+        p(
           "Not running: start Ollama (for example with `ollama serve`) and test the connection again.",
         ),
         p(
@@ -248,6 +254,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
           "להוריד מודל, למשל באמצעות `ollama pull llama3.2`.",
           "לפתוח „הגדרות” ואז „בינה מלאכותית”. כתובת ברירת המחדל של השרת היא `http://localhost:11434`. מותרות רק כתובות במחשב הזה או ברשת המקומית.",
           "ללחוץ „לבדוק חיבור”, אחר כך „לרענן את רשימת המודלים”, ולבחור מודל.",
+        ),
+        p(
+          "כשפותחים „הגדרות” ואז „בינה מלאכותית”, שיר בודק בשקט אילו מודלים מותקנים בכתובת; שגיאה מוצגת רק אחרי לחיצה על „לבדוק חיבור” או „לרענן את רשימת המודלים”. אם הכתובת עונה אבל זה לא שרת Ollama, ההגדרות מציינות זאת.",
+        ),
+        p(
+          "להרצה מקומית צריך את טקסט השיר, ולא רק קובץ מצורף. בייבוא באמצעות בינה מלאכותית יש לחלץ את הטקסט ממסמך כדי להריץ אותו במודל מקומי.",
         ),
         p(
           "השרת לא פועל: להפעיל את Ollama (למשל באמצעות `ollama serve`) ולבדוק את החיבור שוב.",
@@ -317,11 +329,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         ),
         steps(
           "ללחוץ „להדפיס” כדי לפתוח את חלון ההדפסה.",
-          "ללחוץ „לייצא ל-PDF” ולבחור בחלון שמירה בתור PDF.",
-          "ללחוץ „לייצא ל-Word” כדי לשמור קובץ `.docx`.",
+          "ללחוץ „לייצא ל־PDF” ולבחור בחלון שמירה בתור PDF.",
+          "ללחוץ „לייצא ל־Word” כדי לשמור קובץ `.docx`.",
         ),
         tip(
-          "דיאגרמות אקורדים מודפסות כשהן מוצגות. הייצוא ל-Word לא כולל אותן.",
+          "דיאגרמות אקורדים מודפסות כשהן מוצגות. הייצוא ל־Word לא כולל אותן.",
         ),
       ],
     },

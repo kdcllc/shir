@@ -1,5 +1,7 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { useT } from "../i18n";
+import { KDCLLC_URL, openExternal } from "../openExternal";
 import { getAppVersion } from "../updater";
 import { readUpdatePrefs, storeUpdatePrefs } from "../updatePrefs";
 import type { Updates } from "../useUpdates";
@@ -11,18 +13,25 @@ export interface AboutDialogProps {
   onClose(): void;
   /** Reads the app version; injectable for tests. */
   loadVersion?: () => Promise<string>;
+  /** Opens a link in the system browser; injectable for tests. */
+  openLink?: (url: string) => Promise<void>;
 }
+
+/** The Latin run of `aboutDeveloper`, isolated so it keeps its order in Hebrew. */
+const COMPANY = "King David Consulting LLC (kdcllc)";
 
 /** About dialog: version, update check and install, and the startup-check toggle. */
 export function AboutDialog({
   updates,
   onClose,
   loadVersion = getAppVersion,
+  openLink = openExternal,
 }: AboutDialogProps) {
   const t = useT();
   const titleId = useId();
   const bodyId = useId();
   const { dialog, first, last, onKeyDown } = useDialogFocus(onClose);
+  const link = useRef<HTMLAnchorElement>(null);
   const [version, setVersion] = useState<string | null | undefined>(undefined);
   const [autoCheck, setAutoCheck] = useState(() => readUpdatePrefs().autoCheck);
 
@@ -80,6 +89,22 @@ export function AboutDialog({
         ? t("aboutVersionUnknown")
         : t("aboutVersion", { version });
 
+  const [beforeCompany, afterCompany] = t("aboutDeveloper").split(COMPANY);
+
+  // The link and the toggle precede the first button, so Shift+Tab walks back
+  // through them and wraps to the last button from the link.
+  const trapFocus = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Tab" && e.shiftKey) {
+      if (document.activeElement === first.current) return;
+      if (document.activeElement === link.current) {
+        e.preventDefault();
+        last.current?.focus();
+        return;
+      }
+    }
+    onKeyDown(e);
+  };
+
   return (
     <div className={styles.backdrop} data-ui-chrome>
       <div
@@ -91,7 +116,7 @@ export function AboutDialog({
         tabIndex={-1}
         className={styles.dialog}
         data-testid="about-dialog"
-        onKeyDown={onKeyDown}
+        onKeyDown={trapFocus}
       >
         <h2 id={titleId} className={styles.title}>
           {t("aboutTitle")}
@@ -107,6 +132,28 @@ export function AboutDialog({
           {versionLine}
         </p>
         <p className={styles.body}>{t("aboutPrivacy")}</p>
+        <p className={styles.body} data-testid="about-developer">
+          {beforeCompany}
+          {afterCompany !== undefined && <bdi dir="ltr">{COMPANY}</bdi>}
+          {afterCompany}
+        </p>
+        <p className={styles.body}>
+          <a
+            ref={link}
+            className={styles.link}
+            href={KDCLLC_URL}
+            rel="noopener noreferrer"
+            aria-label={t("aboutWebsiteLabel")}
+            data-testid="about-website"
+            onClick={(e) => {
+              e.preventDefault();
+              // A failure leaves the dialog open; the address stays visible.
+              openLink(KDCLLC_URL).catch(() => undefined);
+            }}
+          >
+            {t("aboutWebsite")}
+          </a>
+        </p>
         <p
           className={styles.status}
           role="status"

@@ -128,12 +128,10 @@ function TourSteps({ onClose }: Pick<GuidedTourProps, "onClose">) {
     };
   }, [step.target, t]);
 
-  // Escape also skips when focus fell back to the page itself.
+  // Escape skips from anywhere; a widget that used the key has prevented it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const inTour = card.current?.contains(e.target as Node);
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (!inTour && e.target !== document.body) return;
       e.preventDefault();
       onClose(false);
     };

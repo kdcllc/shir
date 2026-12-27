@@ -23,13 +23,15 @@ type Status =
         | "settingsNotRunning"
         | "settingsTimeout"
         | "settingsInvalidUrl"
+        | "settingsNotOllama"
         | "settingsConnectionFailed";
     }
   | { key: "settingsConnected"; vars: { version: string } };
 
 /**
- * `modelNotFound` from the version or tag list means a 404: the address is not an
- * Ollama server, so it reads as a failed connection, never as a missing model.
+ * A 404 from the version or tag list is `notOllama`: the address answers but is
+ * not an Ollama server. `modelNotFound` is not expected here and reads as a
+ * failed connection, never as a missing model.
  */
 function failure(e: unknown): Status {
   switch ((e as { kind?: unknown } | null)?.kind) {
@@ -39,6 +41,8 @@ function failure(e: unknown): Status {
       return { key: "settingsTimeout" };
     case "invalidUrl":
       return { key: "settingsInvalidUrl" };
+    case "notOllama":
+      return { key: "settingsNotOllama" };
     default:
       return { key: "settingsConnectionFailed" };
   }
@@ -89,8 +93,13 @@ export function OllamaSettings({ client }: OllamaSettingsProps) {
     save({ timeoutSecs });
   };
 
+  /** A `silent` load reports no failure: the user has not asked for anything yet. */
   const loadModels = useCallback(
-    async (baseUrl: string, request: number): Promise<boolean> => {
+    async (
+      baseUrl: string,
+      request: number,
+      silent = false,
+    ): Promise<boolean> => {
       try {
         const list = (await client.listModels(baseUrl)) ?? [];
         if (request === latest.current) setModels(list.map((m) => m.name));
@@ -98,7 +107,7 @@ export function OllamaSettings({ client }: OllamaSettingsProps) {
       } catch (e) {
         if (request === latest.current) {
           setModels(null);
-          setStatus(failure(e));
+          if (!silent) setStatus(failure(e));
         }
         return false;
       }
@@ -107,7 +116,7 @@ export function OllamaSettings({ client }: OllamaSettingsProps) {
   );
 
   useEffect(() => {
-    void loadModels(readAiPrefs().baseUrl, ++latest.current);
+    void loadModels(readAiPrefs().baseUrl, ++latest.current, true);
   }, [loadModels]);
 
   const refresh = () => {

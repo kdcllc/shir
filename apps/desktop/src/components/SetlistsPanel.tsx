@@ -23,7 +23,7 @@ const validName = (name: string): boolean => {
   return length !== 0 && length <= MAX_SETLIST_NAME_CHARS;
 };
 
-/** Sidebar list of setlists with create, select, rename, duplicate and delete. */
+/** Library pane list of setlists with create, select, rename, duplicate and delete. */
 export function SetlistsPanel({
   setlists,
   selectedId,

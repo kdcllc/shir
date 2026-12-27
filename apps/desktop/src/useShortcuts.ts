@@ -31,13 +31,20 @@ function shortcutOf(
   return event.shiftKey ? "openSheet" : "focusSearch";
 }
 
-/** App-wide keyboard shortcuts; silent while a modal dialog is open. */
-export function useShortcuts(onShortcut: (id: AppShortcut) => void): void {
+/**
+ * App-wide keyboard shortcuts; silent while a modal dialog is open or while
+ * `enabled` is false.
+ */
+export function useShortcuts(
+  onShortcut: (id: AppShortcut) => void,
+  enabled = true,
+): void {
   const handler = useRef(onShortcut);
   useEffect(() => {
     handler.current = onShortcut;
   });
   useEffect(() => {
+    if (!enabled) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return;
       if (document.querySelector('[aria-modal="true"]') !== null) return;
@@ -48,5 +55,5 @@ export function useShortcuts(onShortcut: (id: AppShortcut) => void): void {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [enabled]);
 }

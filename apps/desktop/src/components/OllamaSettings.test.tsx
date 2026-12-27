@@ -5,6 +5,8 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { readAiPrefs, storeAiPrefs } from "../aiPrefs";
 import { i18n } from "../i18n";
@@ -54,12 +56,39 @@ describe("OllamaSettings", () => {
     ["http", "settingsConnectionFailed"],
     ["badResponse", "settingsConnectionFailed"],
     ["modelNotFound", "settingsConnectionFailed"],
+    ["notOllama", "settingsNotOllama"],
   ] as const)("localizes the %s error", async (kind, key) => {
     const client = fake();
     client.check.mockRejectedValue({ kind });
     render(<OllamaSettings client={client} />);
     test_();
     expect(await screen.findByText(STRINGS[key])).toBeInTheDocument();
+  });
+
+  it("says nothing when the load on open fails, but reports a Refresh", async () => {
+    const client = fake();
+    client.listModels.mockRejectedValue({ kind: "unreachable" });
+    render(<OllamaSettings client={client} />);
+    await act(async () => undefined);
+    expect(client.listModels).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    fireEvent.click(
+      screen.getByRole("button", { name: STRINGS.settingsRefreshModels }),
+    );
+    expect(
+      await screen.findByText(STRINGS.settingsNotRunning),
+    ).toBeInTheDocument();
+  });
+
+  it("reserves three lines for the status region", () => {
+    const css = readFileSync(
+      resolve(import.meta.dirname, "OllamaSettings.module.css"),
+      "utf8",
+    );
+    const rule = /^\.status \{([^}]*)\}/m.exec(css)?.[1] ?? "";
+    expect(rule).toContain("line-height: 1.5;");
+    expect(rule).toContain("min-block-size: 4.5em;");
+    expect(css).toMatch(/\.status p \{\s*margin-block: 0;/);
   });
 
   it("says when no models are installed", async () => {

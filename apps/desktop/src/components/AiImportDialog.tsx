@@ -78,6 +78,7 @@ function messageOf(reason: unknown): string {
 function noticeOf(reason: unknown, model: string, prompt: string): LocalNotice {
   switch (reason instanceof OllamaFailure ? reason.kind : undefined) {
     case "unreachable":
+    case "notOllama":
       return { prompt, key: "localModelNotRunning" };
     case "timeout":
       return { prompt, key: "localModelTimeout" };
@@ -114,6 +115,7 @@ export function AiImportDialog({
   const t = useT();
   const titleId = useId();
   const groupName = useId();
+  const modelNameId = useId();
   const promptArea = useRef(noArea());
   const { dialog, onKeyDown } = useDialogFocus(onCancel);
   const [mode, setMode] = useState<Mode>(
@@ -404,12 +406,13 @@ export function AiImportDialog({
                       type="button"
                       disabled={picking}
                       className={styles.run}
+                      aria-describedby={modelNameId}
                       onClick={() => void runLocal(model, prompt)}
                     >
                       {t("localModelRun")}
                     </button>
                   )}
-                  <span className={styles.hint}>
+                  <span id={modelNameId} className={styles.hint}>
                     {t("localModelName", { model })}
                   </span>
                   <span
@@ -442,11 +445,15 @@ export function AiImportDialog({
               </div>
             ) : (
               <div className={styles.row}>
-                <span className={styles.hint}>{t("localModelSetupHint")}</span>
+                <span className={styles.hint}>
+                  {model === null
+                    ? t("localModelSetupHint")
+                    : t("localModelNeedsText")}
+                </span>
                 <HintButton label={t("hintAiImport")}>
                   {t("hintAiImportBody")}
                 </HintButton>
-                {onOpenSettings !== undefined && (
+                {model === null && onOpenSettings !== undefined && (
                   <button type="button" onClick={onOpenSettings}>
                     {t("localModelSetup")}
                   </button>

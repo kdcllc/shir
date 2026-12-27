@@ -14,13 +14,18 @@ function updates(state: UpdateState): Updates {
   };
 }
 
-async function open(state: UpdateState, version = "1.2.3") {
+async function open(
+  state: UpdateState,
+  version = "1.2.3",
+  openLink: (url: string) => Promise<void> = vi.fn(async () => undefined),
+) {
   const u = updates(state);
   const onClose = vi.fn();
   render(
     <AboutDialog
       updates={u}
       onClose={onClose}
+      openLink={openLink}
       loadVersion={() =>
         version === ""
           ? Promise.reject(new Error("x"))
@@ -29,7 +34,7 @@ async function open(state: UpdateState, version = "1.2.3") {
     />,
   );
   await act(async () => undefined);
-  return { u, onClose };
+  return { u, onClose, openLink };
 }
 
 describe("AboutDialog", () => {
@@ -41,6 +46,71 @@ describe("AboutDialog", () => {
     expect(en).not.toMatch(/only network request/i);
     expect(he).not.toContain("הבקשה היחידה");
     expect(he).not.toBe(en);
+  });
+
+  it.each(["en", "he"])(
+    "credits the developer with a website link in %s",
+    async (lng) => {
+      await act(() => i18n.changeLanguage(lng));
+      await open({ kind: "idle" });
+      const t = i18n.getFixedT(lng);
+      const credit = screen.getByTestId("about-developer");
+      expect(credit.textContent).toBe(t("aboutDeveloper"));
+      expect(credit.querySelector('bdi[dir="ltr"]')?.textContent).toBe(
+        "King David Consulting LLC (kdcllc)",
+      );
+      const link = screen.getByRole("link", { name: t("aboutWebsiteLabel") });
+      expect(link).toBe(screen.getByTestId("about-website"));
+      expect(link).toHaveTextContent(t("aboutWebsite"));
+      expect(link).toHaveAttribute("href", "https://kdcllc.github.io/");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    },
+  );
+
+  it("opens the website externally without navigating", async () => {
+    const { openLink } = await open({ kind: "idle" });
+    // `false` means the default navigation was prevented.
+    expect(fireEvent.click(screen.getByTestId("about-website"))).toBe(false);
+    expect(openLink).toHaveBeenCalledExactlyOnceWith(
+      "https://kdcllc.github.io/",
+    );
+  });
+
+  it("stays open when opening the website fails", async () => {
+    // A plain function: vi.fn observes the promise and would hide an unhandled rejection.
+    let calls = 0;
+    const openLink = () => {
+      calls++;
+      return Promise.reject(new Error("denied"));
+    };
+    const { onClose } = await open({ kind: "idle" }, "1.2.3", openLink);
+    fireEvent.click(screen.getByTestId("about-website"));
+    await act(async () => undefined);
+    expect(calls).toBe(1);
+    expect(screen.getByTestId("about-dialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("puts the link next in the Tab order after the dialog", async () => {
+    await open({ kind: "idle" });
+    const dialog = screen.getByTestId("about-dialog");
+    const tabbable = dialog.querySelectorAll("a[href], input, button");
+    expect(dialog).toHaveFocus();
+    expect(tabbable[0]).toBe(screen.getByTestId("about-website"));
+    // Not prevented: the browser moves focus natively.
+    expect(fireEvent.keyDown(dialog, { key: "Tab" })).toBe(true);
+  });
+
+  it("keeps Shift+Tab from the link inside the dialog", async () => {
+    await open({ kind: "idle" });
+    const link = screen.getByTestId("about-website");
+    link.focus();
+    fireEvent.keyDown(link, { key: "Tab", shiftKey: true });
+    expect(screen.getByTestId("about-close")).toHaveFocus();
+    const check = screen.getByTestId("about-check");
+    check.focus();
+    // Not prevented: focus walks back to the toggle and the link.
+    expect(fireEvent.keyDown(check, { key: "Tab", shiftKey: true })).toBe(true);
   });
 
   it("is a labelled, described modal dialog that takes focus", async () => {

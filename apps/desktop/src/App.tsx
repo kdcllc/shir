@@ -1243,7 +1243,7 @@ export function App() {
         break;
     }
   };
-  useShortcuts(onShortcut);
+  useShortcuts(onShortcut, !tourOpen);
 
   useEffect(() => {
     if (searchFocus === 0) return;

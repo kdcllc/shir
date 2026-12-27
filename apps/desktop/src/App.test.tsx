@@ -649,7 +649,7 @@ describe("App database mode", () => {
     expect(screen.getByTestId("song-index")).toBeInTheDocument();
   });
 
-  it("shows noResults for zero hits", async () => {
+  it("shows the empty-search message for zero hits", async () => {
     await renderDb();
     vi.mocked(searchSongs).mockResolvedValue([]);
     fireEvent.change(screen.getByTestId("search-input"), {

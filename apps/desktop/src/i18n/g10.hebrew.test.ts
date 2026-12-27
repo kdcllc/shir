@@ -9,7 +9,6 @@ import { HE } from "./he";
 const NEW_KEYS = [
   "tabSongs",
   "tabSetlists",
-  "sidebarViews",
   "setlistNameLabel",
   "createSetlist",
   "renameSetlist",
@@ -228,6 +227,12 @@ const LATER_KEYS = new Set([
   "helpResultsCount",
   "tourStep",
   "emptySearchTitle",
+  // g16
+  "aboutDeveloper",
+  "aboutWebsite",
+  "aboutWebsiteLabel",
+  "settingsNotOllama",
+  "localModelNeedsText",
 ]);
 
 /** The keys goal g12 added (also listed in LATER_KEYS). */
@@ -252,7 +257,6 @@ const BASELINE = new Set([
   "searchLabel",
   "searchPlaceholder",
   "searchResults",
-  "noResults",
   "searchFailed",
   "searchUnavailable",
   "loadingLibrary",
@@ -438,7 +442,7 @@ function formsOf(key: string): [heKey: string, enKey: string][] {
 describe("g10 Hebrew strings", () => {
   it("the key list is exactly the EN keys added since a95b2ba", () => {
     expect(new Set(NEW_KEYS).size).toBe(NEW_KEYS.length);
-    expect(BASELINE.size).toBe(142);
+    expect(BASELINE.size).toBe(141);
     expect(
       Object.keys(EN)
         .filter((k) => !BASELINE.has(k) && !LATER_KEYS.has(k))
