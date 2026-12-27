@@ -8,6 +8,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -69,7 +70,8 @@ const CORE_TO_RENDER = {
 describe("(a) dependency-cruiser package rules", () => {
   const dirs: string[] = [];
   beforeAll(() => {
-    dirs.push(mkdtempSync(path.join(tmpdir(), "g17-depcruise-")));
+    // macOS tmpdir() is a symlink; depcruise rule paths need the real one.
+    dirs.push(realpathSync(mkdtempSync(path.join(tmpdir(), "g17-depcruise-"))));
   });
   afterAll(() => {
     for (const dir of dirs) rmSync(dir, { recursive: true, force: true });

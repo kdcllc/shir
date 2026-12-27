@@ -41,7 +41,8 @@
     },
     "e2e": {
       "entry": ["wdio.conf.ts", "specs/**/*.e2e.ts"],
-      "project": ["src/**/*.ts", "specs/**/*.ts"]
+      "project": ["src/**/*.ts", "specs/**/*.ts"],
+      "webdriver-io": false
     }
   }
 }
