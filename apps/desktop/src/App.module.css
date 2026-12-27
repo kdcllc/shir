@@ -32,6 +32,25 @@
   padding-inline: var(--space-5);
 }
 
+/*
+ * Under Settings and Help the pane is only there to be printed. Invisible but
+ * still laid out at the Songs view's pane width (rail 5.5rem,
+ * library column 22rem): at zero width the chord overlap pass clears its padding.
+ */
+.pane-hidden {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  inline-size: calc(100% - 5.5rem - 22rem);
+  visibility: hidden;
+}
+
+/* A shortcut focuses the view's heading; it is not a control, so no ring. */
+.full h1:focus {
+  outline: none;
+}
+
 /* Settings and Help take the library column and the pane together. */
 .full {
   grid-column: 2 / -1;
@@ -229,6 +248,10 @@
     grid-column: 2;
   }
 
+  .pane-hidden {
+    inline-size: calc(100% - 5.5rem);
+  }
+
   .sidebar {
     border-inline-end: 0;
   }
@@ -260,5 +283,11 @@
   .full {
     overflow: visible;
     padding: 0;
+  }
+
+  .pane-hidden {
+    position: static;
+    inline-size: auto;
+    visibility: visible;
   }
 }

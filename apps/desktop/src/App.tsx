@@ -222,6 +222,7 @@ const noAiRequest = (): AiRequest | undefined => undefined;
 const noDelete = (): DeleteRequest | undefined => undefined;
 const noSelection = (): SongIdSet => new Set();
 const noRefocus = (): Refocus | undefined => undefined;
+const noViewFocus = (): { view: NavView } | undefined => undefined;
 const noButton = (): HTMLButtonElement | null => null;
 const noLive = (): Live => ({
   setlistId: undefined,
@@ -303,6 +304,8 @@ export function App() {
   const [searchFocus, setSearchFocus] = useState(0);
   /** The first-run tour is offered once per launch. */
   const tourOffered = useRef(false);
+  /** A shortcut switched view; focus moves into it after render. */
+  const [viewFocus, setViewFocus] = useState(noViewFocus);
   const main = useRef<HTMLElement | null>(null);
   const [setlists, setSetlists] = useState(noSetlists);
   const [openSetlist, setOpenSetlist] = useState(noSetlist);
@@ -1201,9 +1204,10 @@ export function App() {
   const showNoSelection = showSong && !showPane && !loadFailed;
   const showNoSetlist = inSetlists && !editing && openSetlist === undefined;
   /** Switches view; leaving a dirty editor for a full view asks first. */
-  const navigate = (next: NavView, target?: string) => {
+  const navigate = (next: NavView, target?: string, focus = false) => {
     if (next === "songs" || next === "setlists") {
       if (next === "setlists" && !showDb) return;
+      if (focus) setViewFocus({ view: next });
       setNavView(next);
       setPaneShown(false);
       return;
@@ -1211,6 +1215,7 @@ export function App() {
     guard(() => {
       if (dirty) abandon();
       setSection(target);
+      if (focus) setViewFocus({ view: next });
       setNavView(next);
     });
   };
@@ -1225,16 +1230,16 @@ export function App() {
         setSheetOpen(true);
         break;
       case "openSettings":
-        navigate("settings");
+        navigate("settings", undefined, true);
         break;
       case "openHelp":
-        navigate("help");
+        navigate("help", undefined, true);
         break;
       case "goSongs":
-        navigate("songs");
+        navigate("songs", undefined, true);
         break;
       case "goSetlists":
-        navigate("setlists");
+        navigate("setlists", undefined, true);
         break;
     }
   };
@@ -1248,6 +1253,23 @@ export function App() {
     input?.focus();
     input?.select();
   }, [searchFocus]);
+
+  useEffect(() => {
+    if (viewFocus === undefined || viewFocus.view !== navView) return;
+    const [scope, selector] = {
+      songs: [sidebar, '[data-testid="search-input"]'],
+      setlists: [
+        sidebar,
+        '[data-testid="setlists-panel"] :is(input, button):not(:disabled)',
+      ],
+      settings: [main, "h1"],
+      help: [main, '[data-testid="help-search"]'],
+    }[viewFocus.view] as [typeof main, string];
+    const target = scope.current?.querySelector<HTMLElement>(selector);
+    if (viewFocus.view === "settings") target?.setAttribute("tabindex", "-1");
+    target?.focus();
+    queueMicrotask(() => setViewFocus(undefined));
+  }, [viewFocus, navView]);
 
   useEffect(() => {
     if (section === undefined || navView !== "settings") return;
@@ -1327,538 +1349,532 @@ export function App() {
         />
       </div>
       {!fullView && (
-        <>
-          <div ref={sidebar} className={styles.sidebar} data-ui-chrome>
-            <div className={styles.sticky}>
-              <h1 className={styles.heading} data-ui-chrome>
-                {t("appName")} {t("separator")}{" "}
-                <bdi lang="he">{t("appNameHebrew")}</bdi>
-              </h1>
-              {(showBundled || (showDb && !inSetlists)) && (
-                <div className={styles["search-row"]}>
-                  {showBundled && (
-                    <SearchBox value="" disabled onChange={() => undefined} />
-                  )}
-                  {showDb && <SearchBox value={query} onChange={onQuery} />}
-                  <HintButton label={t("hintSearch")}>
-                    {t("hintSearchBody")}
-                  </HintButton>
-                </div>
-              )}
-            </div>
-            {updates.startupFound &&
-              !bannerDismissed &&
-              updates.state.kind === "available" && (
-                <UpdateBanner
-                  version={updates.state.version}
-                  onView={() => setAboutOpen(true)}
-                  onDismiss={() => setBannerDismissed(true)}
-                />
-              )}
-            {showLoading && <p data-ui-chrome>{t("loadingLibrary")}</p>}
-            {showBundled && (
-              <>
-                <p
-                  className={styles.notice}
-                  data-testid="search-unavailable"
-                  data-ui-chrome
-                >
-                  {t("searchUnavailable")}
-                </p>
-                {noticeEl}
-                <SongList
-                  songs={bundled}
-                  selectedId={selectedId}
-                  onSelect={selectBundled}
-                />
-              </>
-            )}
-            {(showDb || showBundled) && status !== undefined && (
-              <p
-                role="status"
-                className={styles.notice}
-                data-testid="app-status"
-                data-ui-chrome
-              >
-                {say(status)}
-              </p>
-            )}
-            {inSetlists && (
-              <div
-                role="region"
-                id={SIDEBAR_PANEL_IDS.setlists}
-                aria-labelledby={SIDEBAR_TAB_IDS.setlists}
-                className={styles.tabpanel}
-                data-testid="sidebar-panel-setlists"
-              >
-                {noticeEl}
-                <SetlistsPanel
-                  setlists={setlists}
-                  selectedId={openSetlist?.id ?? null}
-                  busy={setlistBusy}
-                  onSelect={selectSetlist}
-                  onCreate={createNamedSetlist}
-                  onRename={renameNamedSetlist}
-                  onDuplicate={duplicateNamedSetlist}
-                  onDelete={removeSetlist}
-                />
+        <div ref={sidebar} className={styles.sidebar} data-ui-chrome>
+          <div className={styles.sticky}>
+            <h1 className={styles.heading} data-ui-chrome>
+              {t("appName")} {t("separator")}{" "}
+              <bdi lang="he">{t("appNameHebrew")}</bdi>
+            </h1>
+            {(showBundled || (showDb && !inSetlists)) && (
+              <div className={styles["search-row"]}>
+                {showBundled && (
+                  <SearchBox value="" disabled onChange={() => undefined} />
+                )}
+                {showDb && <SearchBox value={query} onChange={onQuery} />}
+                <HintButton label={t("hintSearch")}>
+                  {t("hintSearchBody")}
+                </HintButton>
               </div>
             )}
-            {showDb && !inSetlists && (
-              <div
-                role="region"
-                id={SIDEBAR_PANEL_IDS.songs}
-                aria-labelledby={SIDEBAR_TAB_IDS.songs}
-                className={styles.tabpanel}
-                data-testid="sidebar-panel-songs"
+          </div>
+          {updates.startupFound &&
+            !bannerDismissed &&
+            updates.state.kind === "available" && (
+              <UpdateBanner
+                version={updates.state.version}
+                onView={() => setAboutOpen(true)}
+                onDismiss={() => setBannerDismissed(true)}
+              />
+            )}
+          {showLoading && <p data-ui-chrome>{t("loadingLibrary")}</p>}
+          {showBundled && (
+            <>
+              <p
+                className={styles.notice}
+                data-testid="search-unavailable"
+                data-ui-chrome
               >
-                <p
-                  role="status"
-                  className={styles.status}
-                  data-testid="search-pending"
+                {t("searchUnavailable")}
+              </p>
+              {noticeEl}
+              <SongList
+                songs={bundled}
+                selectedId={selectedId}
+                onSelect={selectBundled}
+              />
+            </>
+          )}
+          {(showDb || showBundled) && status !== undefined && (
+            <p
+              role="status"
+              className={styles.notice}
+              data-testid="app-status"
+              data-ui-chrome
+            >
+              {say(status)}
+            </p>
+          )}
+          {inSetlists && (
+            <div
+              role="region"
+              id={SIDEBAR_PANEL_IDS.setlists}
+              aria-labelledby={SIDEBAR_TAB_IDS.setlists}
+              className={styles.tabpanel}
+              data-testid="sidebar-panel-setlists"
+            >
+              {noticeEl}
+              <SetlistsPanel
+                setlists={setlists}
+                selectedId={openSetlist?.id ?? null}
+                busy={setlistBusy}
+                onSelect={selectSetlist}
+                onCreate={createNamedSetlist}
+                onRename={renameNamedSetlist}
+                onDuplicate={duplicateNamedSetlist}
+                onDelete={removeSetlist}
+              />
+            </div>
+          )}
+          {showDb && !inSetlists && (
+            <div
+              role="region"
+              id={SIDEBAR_PANEL_IDS.songs}
+              aria-labelledby={SIDEBAR_TAB_IDS.songs}
+              className={styles.tabpanel}
+              data-testid="sidebar-panel-songs"
+            >
+              <p
+                role="status"
+                className={styles.status}
+                data-testid="search-pending"
+                data-ui-chrome
+              >
+                {pending ? t("searching") : ""}
+              </p>
+              <LibraryControls
+                sort={prefs.sort}
+                language={prefs.language}
+                onSort={(sort) => setPrefs({ ...prefs, sort })}
+                onLanguage={(language) => setPrefs({ ...prefs, language })}
+              />
+              <p className={styles.count} aria-live="polite" data-ui-chrome>
+                {listSettled && !pending
+                  ? t("searchResultsCount", { count: listedIds.length })
+                  : ""}
+              </p>
+              <div
+                className={styles.actions}
+                role="toolbar"
+                aria-label={t("navLibraryActions")}
+                data-ui-chrome
+              >
+                <button type="button" data-testid="new-song" onClick={openNew}>
+                  {t("newSong")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="open-files"
+                  disabled={importing}
+                  onClick={runImport}
+                >
+                  {t("openFiles")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="ai-import"
+                  disabled={importing}
+                  onClick={() => setAiRequest({ convert: false })}
+                >
+                  {t("importWithAi")}
+                </button>
+              </div>
+              {report !== undefined && (
+                <section
+                  className={styles.report}
+                  data-testid="import-report"
                   data-ui-chrome
                 >
-                  {pending ? t("searching") : ""}
-                </p>
-                <LibraryControls
-                  sort={prefs.sort}
-                  language={prefs.language}
-                  onSort={(sort) => setPrefs({ ...prefs, sort })}
-                  onLanguage={(language) => setPrefs({ ...prefs, language })}
-                />
-                <p className={styles.count} aria-live="polite" data-ui-chrome>
-                  {listSettled && !pending
-                    ? t("searchResultsCount", { count: listedIds.length })
-                    : ""}
-                </p>
-                <div
-                  className={styles.actions}
-                  role="toolbar"
-                  aria-label={t("navLibraryActions")}
-                  data-ui-chrome
-                >
-                  <button
-                    type="button"
-                    data-testid="new-song"
-                    onClick={openNew}
-                  >
-                    {t("newSong")}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="open-files"
-                    disabled={importing}
-                    onClick={runImport}
-                  >
-                    {t("openFiles")}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="ai-import"
-                    disabled={importing}
-                    onClick={() => setAiRequest({ convert: false })}
-                  >
-                    {t("importWithAi")}
-                  </button>
-                </div>
-                {report !== undefined && (
-                  <section
-                    className={styles.report}
-                    data-testid="import-report"
-                    data-ui-chrome
-                  >
-                    <p role="status" data-testid="import-summary">
-                      {t("importSummary", {
-                        saved: report.saved.length,
-                        count:
-                          report.saved.length +
-                          report.queued.length +
-                          report.failed.length,
-                      })}
+                  <p role="status" data-testid="import-summary">
+                    {t("importSummary", {
+                      saved: report.saved.length,
+                      count:
+                        report.saved.length +
+                        report.queued.length +
+                        report.failed.length,
+                    })}
+                  </p>
+                  {report.queued.length > 0 && (
+                    <p role="status" data-testid="import-queued">
+                      {t("importQueued", { count: report.queued.length })}
                     </p>
-                    {report.queued.length > 0 && (
-                      <p role="status" data-testid="import-queued">
-                        {t("importQueued", { count: report.queued.length })}
-                      </p>
-                    )}
-                    {report.saved.some((f) => f.converted) && (
-                      <div data-testid="import-converted">
-                        <p>{t("importConverted")}</p>
-                        <ul className={styles["report-items"]}>
-                          {report.saved
-                            .filter((f) => f.converted)
-                            .map((f) => (
-                              <li key={f.path} dir="auto">
-                                {fileNameOf(f.path)}
-                              </li>
-                            ))}
-                        </ul>
-                      </div>
-                    )}
-                    {skipped.length > 0 && (
-                      <div data-testid="import-skipped">
-                        <p>{t("importSkipped")}</p>
-                        <ul className={styles["report-items"]}>
-                          {skipped.map((entry, i) => (
-                            <li key={i} dir="auto">
-                              {entry.label === undefined ? (
-                                fileNameOf(entry.path)
-                              ) : (
-                                <>
-                                  <bdi dir="auto">{entry.label.source}</bdi>{" "}
-                                  {t("separator")}{" "}
-                                  <bdi dir="auto">{entry.label.title}</bdi>
-                                </>
-                              )}
+                  )}
+                  {report.saved.some((f) => f.converted) && (
+                    <div data-testid="import-converted">
+                      <p>{t("importConverted")}</p>
+                      <ul className={styles["report-items"]}>
+                        {report.saved
+                          .filter((f) => f.converted)
+                          .map((f) => (
+                            <li key={f.path} dir="auto">
+                              {fileNameOf(f.path)}
                             </li>
                           ))}
-                        </ul>
-                      </div>
-                    )}
-                    {report.failed.map((f) => (
-                      <p key={f.path} role="alert" data-testid="import-failed">
-                        <bdi dir="auto">{fileNameOf(f.path)}</bdi>:{" "}
-                        {f.reason === undefined
-                          ? f.message
-                          : failureText(f.message, f.reason)}
-                      </p>
-                    ))}
-                  </section>
-                )}
-                {noticeEl}
-                <SelectionBar
-                  selecting={selecting}
-                  count={picked.size}
-                  busy={removing}
-                  addDisabled={removing || setlistBusy}
-                  onStart={() => setSelecting(true)}
-                  onSelectAll={pickListed}
-                  onDelete={() => askDelete([...picked], true)}
-                  onAddToSetlist={() => setAdding(idsToAdd())}
-                  onDone={leaveSelect}
-                />
-                <p
-                  role="status"
-                  className={styles["delete-status"]}
-                  data-testid="delete-status"
-                  data-ui-chrome
-                >
-                  {deleteStatus === undefined ? "" : say(deleteStatus)}
-                </p>
-                <nav
-                  aria-label={t("songList")}
-                  data-testid="song-list"
-                  data-ui-chrome
-                  className={styles.library}
-                >
-                  {showError && <p role="alert">{t("searchFailed")}</p>}
-                  {showEmpty && (
-                    <div data-testid="search-empty">
-                      <EmptyState
-                        title={t("emptySearchTitle", { query: trimmed })}
-                        actions={[
-                          {
-                            label: t("emptyClearSearch"),
-                            onClick: () => {
-                              onQuery("");
-                              setSearchFocus((n) => n + 1);
-                            },
-                          },
-                        ]}
-                      />
+                      </ul>
                     </div>
                   )}
-                  {showHits && (
-                    <SongIndex
-                      variant="results"
-                      busy={pending}
-                      items={hitItems}
-                      selectedId={selectedId}
-                      onSelect={pickDb}
-                      onDelete={askRowDelete}
-                      focusIndex={focusIndex}
-                      focusRef={rowTarget}
-                      selecting={selecting}
-                      selected={picked}
-                      onToggle={togglePicked}
-                      deleteDisabled={removing}
-                    />
-                  )}
-                  {showFilterEmpty && (
-                    <div data-testid="filter-empty">
-                      <EmptyState
-                        title={t("noFilterMatches")}
-                        body={t("emptyFilterHint")}
-                      />
+                  {skipped.length > 0 && (
+                    <div data-testid="import-skipped">
+                      <p>{t("importSkipped")}</p>
+                      <ul className={styles["report-items"]}>
+                        {skipped.map((entry, i) => (
+                          <li key={i} dir="auto">
+                            {entry.label === undefined ? (
+                              fileNameOf(entry.path)
+                            ) : (
+                              <>
+                                <bdi dir="auto">{entry.label.source}</bdi>{" "}
+                                {t("separator")}{" "}
+                                <bdi dir="auto">{entry.label.title}</bdi>
+                              </>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   )}
-                  {showNoSongs && (
+                  {report.failed.map((f) => (
+                    <p key={f.path} role="alert" data-testid="import-failed">
+                      <bdi dir="auto">{fileNameOf(f.path)}</bdi>:{" "}
+                      {f.reason === undefined
+                        ? f.message
+                        : failureText(f.message, f.reason)}
+                    </p>
+                  ))}
+                </section>
+              )}
+              {noticeEl}
+              <SelectionBar
+                selecting={selecting}
+                count={picked.size}
+                busy={removing}
+                addDisabled={removing || setlistBusy}
+                onStart={() => setSelecting(true)}
+                onSelectAll={pickListed}
+                onDelete={() => askDelete([...picked], true)}
+                onAddToSetlist={() => setAdding(idsToAdd())}
+                onDone={leaveSelect}
+              />
+              <p
+                role="status"
+                className={styles["delete-status"]}
+                data-testid="delete-status"
+                data-ui-chrome
+              >
+                {deleteStatus === undefined ? "" : say(deleteStatus)}
+              </p>
+              <nav
+                aria-label={t("songList")}
+                data-testid="song-list"
+                data-ui-chrome
+                className={styles.library}
+              >
+                {showError && <p role="alert">{t("searchFailed")}</p>}
+                {showEmpty && (
+                  <div data-testid="search-empty">
                     <EmptyState
-                      title={t("libraryEmpty")}
-                      body={t("emptyLibraryHint")}
+                      title={t("emptySearchTitle", { query: trimmed })}
                       actions={[
-                        { label: t("newSong"), onClick: openNew },
                         {
-                          label: t("openFiles"),
+                          label: t("emptyClearSearch"),
                           onClick: () => {
-                            if (!importing) runImport();
+                            onQuery("");
+                            setSearchFocus((n) => n + 1);
                           },
                         },
                       ]}
                     />
-                  )}
-                  {showSongs && (
-                    <SongIndex
-                      variant="library"
-                      items={shown.map(toItem)}
-                      selectedId={selectedId}
-                      onSelect={pickDb}
-                      onDelete={askRowDelete}
-                      focusIndex={focusIndex}
-                      focusRef={rowTarget}
-                      selecting={selecting}
-                      selected={picked}
-                      onToggle={togglePicked}
-                      deleteDisabled={removing}
+                  </div>
+                )}
+                {showHits && (
+                  <SongIndex
+                    variant="results"
+                    busy={pending}
+                    items={hitItems}
+                    selectedId={selectedId}
+                    onSelect={pickDb}
+                    onDelete={askRowDelete}
+                    focusIndex={focusIndex}
+                    focusRef={rowTarget}
+                    selecting={selecting}
+                    selected={picked}
+                    onToggle={togglePicked}
+                    deleteDisabled={removing}
+                  />
+                )}
+                {showFilterEmpty && (
+                  <div data-testid="filter-empty">
+                    <EmptyState
+                      title={t("noFilterMatches")}
+                      body={t("emptyFilterHint")}
                     />
-                  )}
-                </nav>
-              </div>
-            )}
-          </div>
-          <main
-            id="main-content"
-            ref={main}
-            tabIndex={-1}
-            data-testid="song-pane"
-            className={styles.pane}
+                  </div>
+                )}
+                {showNoSongs && (
+                  <EmptyState
+                    title={t("libraryEmpty")}
+                    body={t("emptyLibraryHint")}
+                    actions={[
+                      { label: t("newSong"), onClick: openNew },
+                      {
+                        label: t("openFiles"),
+                        onClick: () => {
+                          if (!importing) runImport();
+                        },
+                      },
+                    ]}
+                  />
+                )}
+                {showSongs && (
+                  <SongIndex
+                    variant="library"
+                    items={shown.map(toItem)}
+                    selectedId={selectedId}
+                    onSelect={pickDb}
+                    onDelete={askRowDelete}
+                    focusIndex={focusIndex}
+                    focusRef={rowTarget}
+                    selecting={selecting}
+                    selected={picked}
+                    onToggle={togglePicked}
+                    deleteDisabled={removing}
+                  />
+                )}
+              </nav>
+            </div>
+          )}
+        </div>
+      )}
+      {/* Stays mounted under Settings/Help (hidden on screen) so it still prints. */}
+      <main
+        id={fullView ? undefined : "main-content"}
+        ref={fullView ? undefined : main}
+        tabIndex={fullView ? undefined : -1}
+        data-testid="song-pane"
+        inert={fullView}
+        aria-hidden={fullView || undefined}
+        className={
+          fullView ? `${styles.pane} ${styles["pane-hidden"]}` : styles.pane
+        }
+      >
+        {paneShown && (
+          <button
+            type="button"
+            className={styles.back}
+            data-ui-chrome
+            onClick={() => setPaneShown(false)}
           >
-            {paneShown && (
-              <button
-                type="button"
-                className={styles.back}
-                data-ui-chrome
-                onClick={() => setPaneShown(false)}
-              >
-                {t("navBack")}
-              </button>
-            )}
-            {editing && session && (
-              <Editor
-                key={session.key}
-                initialText={session.text}
-                baseline={session.baseline}
-                seed={session.seed}
-                titlePath={
-                  session.label === undefined ? session.path : undefined
-                }
-                fileLabel={session.label}
-                fileName={
-                  session.label !== undefined || session.path === undefined
-                    ? undefined
-                    : fileNameOf(session.path)
-                }
-                notes={
-                  session.document === undefined
-                    ? undefined
-                    : [
-                        ...session.document.warnings.map(warningText),
-                        t("docNoteOneSong"),
-                      ]
-                }
-                onConvertWithAi={
-                  session.document === undefined
-                    ? undefined
-                    : (text) =>
-                        setAiRequest({
-                          initial: {
-                            sourceName: session.document!.name,
-                            text: session.document!.text,
-                            format: session.document!.format,
-                          },
-                          convert: true,
-                          edited: text !== session.text,
-                        })
-                }
-                onSave={saveEditor}
-                onCancel={cancelEditor}
-                onDirtyChange={setDirty}
+            {t("navBack")}
+          </button>
+        )}
+        {editing && session && (
+          <Editor
+            key={session.key}
+            initialText={session.text}
+            baseline={session.baseline}
+            seed={session.seed}
+            titlePath={session.label === undefined ? session.path : undefined}
+            fileLabel={session.label}
+            fileName={
+              session.label !== undefined || session.path === undefined
+                ? undefined
+                : fileNameOf(session.path)
+            }
+            notes={
+              session.document === undefined
+                ? undefined
+                : [
+                    ...session.document.warnings.map(warningText),
+                    t("docNoteOneSong"),
+                  ]
+            }
+            onConvertWithAi={
+              session.document === undefined
+                ? undefined
+                : (text) =>
+                    setAiRequest({
+                      initial: {
+                        sourceName: session.document!.name,
+                        text: session.document!.text,
+                        format: session.document!.format,
+                      },
+                      convert: true,
+                      edited: text !== session.text,
+                    })
+            }
+            onSave={saveEditor}
+            onCancel={cancelEditor}
+            onDirtyChange={setDirty}
+          />
+        )}
+        {showSetlist && openSetlist !== undefined && (
+          <>
+            <p
+              className={styles.hint}
+              data-testid="setlist-pdf-hint"
+              data-ui-chrome
+            >
+              {t("pdfHint")}
+            </p>
+            <SetlistEditor
+              setlist={openSetlist}
+              busy={setlistBusy}
+              onReorder={(order) =>
+                changeOpen((id) => reorderSetlistItems(id, order))
+              }
+              onMove={moveEntry}
+              onTranspose={(itemId, value) =>
+                changeOpen((id) =>
+                  updateSetlistItem(
+                    id,
+                    itemId,
+                    value,
+                    openSetlist.items.find((i) => i.id === itemId)?.capo ??
+                      null,
+                  ),
+                )
+              }
+              onCapo={(itemId, value) =>
+                changeOpen((id) =>
+                  updateSetlistItem(
+                    id,
+                    itemId,
+                    openSetlist.items.find((i) => i.id === itemId)?.transpose ??
+                      0,
+                    value,
+                  ),
+                )
+              }
+              onRemove={(itemId) =>
+                changeOpen((id) => removeSetlistItem(id, itemId))
+              }
+              onOpenSong={openFromSetlist}
+              onPrint={() => exportSetlist("print")}
+              onExportPdf={() => exportSetlist("pdf")}
+              onExportWord={() => exportSetlist("word")}
+            />
+          </>
+        )}
+        {showSong && entry && song && view && (
+          <>
+            <div className={styles["header-row"]}>
+              <SongHeader
+                title={entry.title}
+                artist={entry.artist}
+                soundingKey={view.soundingKey}
+                capo={capo}
               />
-            )}
-            {showSetlist && openSetlist !== undefined && (
-              <>
-                <p
+              <div className={styles["header-actions"]} data-ui-chrome>
+                {showDb && (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="edit-song"
+                      data-ui-chrome
+                      disabled={removing}
+                      onClick={openEdit}
+                    >
+                      {t("editSong")}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="delete-song"
+                      data-ui-chrome
+                      disabled={removing}
+                      onClick={() =>
+                        askDelete(
+                          selectedId === undefined ? [] : [selectedId],
+                          false,
+                        )
+                      }
+                    >
+                      {t("deleteAction")}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="song-add-to-setlist"
+                      data-ui-chrome
+                      disabled={removing || setlistBusy}
+                      onClick={() =>
+                        selectedId !== undefined && setAdding([selectedId])
+                      }
+                    >
+                      {t("addToSetlist")}
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  data-testid="song-print"
+                  data-ui-chrome
+                  disabled={setlistBusy}
+                  onClick={() => exportOpenSong("print")}
+                >
+                  {t("print")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="song-export-pdf"
+                  data-ui-chrome
+                  disabled={setlistBusy}
+                  onClick={() => exportOpenSong("pdf")}
+                >
+                  {t("exportPdf")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="song-export-word"
+                  data-ui-chrome
+                  disabled={setlistBusy}
+                  onClick={() => exportOpenSong("word")}
+                >
+                  {t("exportWord")}
+                </button>
+                <span
                   className={styles.hint}
-                  data-testid="setlist-pdf-hint"
+                  data-testid="song-pdf-hint"
                   data-ui-chrome
                 >
                   {t("pdfHint")}
-                </p>
-                <SetlistEditor
-                  setlist={openSetlist}
-                  busy={setlistBusy}
-                  onReorder={(order) =>
-                    changeOpen((id) => reorderSetlistItems(id, order))
-                  }
-                  onMove={moveEntry}
-                  onTranspose={(itemId, value) =>
-                    changeOpen((id) =>
-                      updateSetlistItem(
-                        id,
-                        itemId,
-                        value,
-                        openSetlist.items.find((i) => i.id === itemId)?.capo ??
-                          null,
-                      ),
-                    )
-                  }
-                  onCapo={(itemId, value) =>
-                    changeOpen((id) =>
-                      updateSetlistItem(
-                        id,
-                        itemId,
-                        openSetlist.items.find((i) => i.id === itemId)
-                          ?.transpose ?? 0,
-                        value,
-                      ),
-                    )
-                  }
-                  onRemove={(itemId) =>
-                    changeOpen((id) => removeSetlistItem(id, itemId))
-                  }
-                  onOpenSong={openFromSetlist}
-                  onPrint={() => exportSetlist("print")}
-                  onExportPdf={() => exportSetlist("pdf")}
-                  onExportWord={() => exportSetlist("word")}
-                />
-              </>
-            )}
-            {showSong && entry && song && view && (
-              <>
-                <div className={styles["header-row"]}>
-                  <SongHeader
-                    title={entry.title}
-                    artist={entry.artist}
-                    soundingKey={view.soundingKey}
-                    capo={capo}
-                  />
-                  <div className={styles["header-actions"]} data-ui-chrome>
-                    {showDb && (
-                      <>
-                        <button
-                          type="button"
-                          data-testid="edit-song"
-                          data-ui-chrome
-                          disabled={removing}
-                          onClick={openEdit}
-                        >
-                          {t("editSong")}
-                        </button>
-                        <button
-                          type="button"
-                          data-testid="delete-song"
-                          data-ui-chrome
-                          disabled={removing}
-                          onClick={() =>
-                            askDelete(
-                              selectedId === undefined ? [] : [selectedId],
-                              false,
-                            )
-                          }
-                        >
-                          {t("deleteAction")}
-                        </button>
-                        <button
-                          type="button"
-                          data-testid="song-add-to-setlist"
-                          data-ui-chrome
-                          disabled={removing || setlistBusy}
-                          onClick={() =>
-                            selectedId !== undefined && setAdding([selectedId])
-                          }
-                        >
-                          {t("addToSetlist")}
-                        </button>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      data-testid="song-print"
-                      data-ui-chrome
-                      disabled={setlistBusy}
-                      onClick={() => exportOpenSong("print")}
-                    >
-                      {t("print")}
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="song-export-pdf"
-                      data-ui-chrome
-                      disabled={setlistBusy}
-                      onClick={() => exportOpenSong("pdf")}
-                    >
-                      {t("exportPdf")}
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="song-export-word"
-                      data-ui-chrome
-                      disabled={setlistBusy}
-                      onClick={() => exportOpenSong("word")}
-                    >
-                      {t("exportWord")}
-                    </button>
-                    <span
-                      className={styles.hint}
-                      data-testid="song-pdf-hint"
-                      data-ui-chrome
-                    >
-                      {t("pdfHint")}
-                    </span>
-                  </div>
-                </div>
-                <ViewControls
-                  transpose={transpose}
-                  capo={capo}
-                  capoOptions={capoOptions(song.capo)}
-                  shapeKey={view.shapeKey}
-                  onTranspose={setTranspose}
-                  onCapo={setCapo}
-                  onReset={reset}
-                />
-                <DiagnosticsPanel
-                  diagnostics={[...entry.diagnostics, ...view.diagnostics]}
-                />
-                <SongDiagrams
-                  song={view.song}
-                  shown={diagramPrefs.strip === "shown"}
-                  onToggle={toggleDiagrams}
-                />
-                <SongView
-                  song={view.song}
-                  chordPopover={{
-                    lookup: chordDiagram,
-                    labels: { noDiagram: t("diagramNone") },
-                  }}
-                />
-              </>
-            )}
-            {showLoadFailed && <p role="alert">{t("songLoadFailed")}</p>}
-            {showNoSelection && (
-              <EmptyState
-                title={t("noSongSelected")}
-                body={t("emptyNoSongHint")}
-              />
-            )}
-            {showNoSetlist && (
-              <EmptyState
-                title={t("noSetlistSelected")}
-                body={t("emptyNoSetlistHint")}
-              />
-            )}
-          </main>
-        </>
-      )}
+                </span>
+              </div>
+            </div>
+            <ViewControls
+              transpose={transpose}
+              capo={capo}
+              capoOptions={capoOptions(song.capo)}
+              shapeKey={view.shapeKey}
+              onTranspose={setTranspose}
+              onCapo={setCapo}
+              onReset={reset}
+            />
+            <DiagnosticsPanel
+              diagnostics={[...entry.diagnostics, ...view.diagnostics]}
+            />
+            <SongDiagrams
+              song={view.song}
+              shown={diagramPrefs.strip === "shown"}
+              onToggle={toggleDiagrams}
+            />
+            <SongView
+              song={view.song}
+              chordPopover={{
+                lookup: chordDiagram,
+                labels: { noDiagram: t("diagramNone") },
+              }}
+            />
+          </>
+        )}
+        {showLoadFailed && <p role="alert">{t("songLoadFailed")}</p>}
+        {showNoSelection && (
+          <EmptyState title={t("noSongSelected")} body={t("emptyNoSongHint")} />
+        )}
+        {showNoSetlist && (
+          <EmptyState
+            title={t("noSetlistSelected")}
+            body={t("emptyNoSetlistHint")}
+          />
+        )}
+      </main>
       {fullView && (
         <main
           id="main-content"

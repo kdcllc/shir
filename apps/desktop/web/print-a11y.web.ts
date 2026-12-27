@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { STRINGS } from "../src/strings";
-import { KEYED, KEYLESS, openApp, openSong } from "./stub";
+import { DENSE, KEYED, KEYLESS, openApp, openSong } from "./stub";
 
 /** Every `[data-ui-chrome]` element's computed display (must all be none in print). */
 const chromeDisplays = (page: import("@playwright/test").Page) =>
@@ -13,6 +13,45 @@ const chromeDisplays = (page: import("@playwright/test").Page) =>
       display: getComputedStyle(el).display,
     })),
   );
+
+/** Pairs of intersecting chord boxes. */
+const chordOverlaps = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => {
+    const boxes = [
+      ...document.querySelectorAll("[data-song] [data-chord-box]"),
+    ].map((el) => el.getBoundingClientRect());
+    return boxes.flatMap((a, i) =>
+      boxes
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            a.left < b.right - 0.5 &&
+            b.left < a.right - 0.5 &&
+            a.top < b.bottom - 0.5 &&
+            b.top < a.bottom - 0.5,
+        ),
+    ).length;
+  });
+
+/** Lets a test stop every later ResizeObserver callback (`__freezeResize`). */
+const freezableResizeObserver = () => {
+  const Native = window.ResizeObserver;
+  window.ResizeObserver = class extends Native {
+    constructor(callback: ResizeObserverCallback) {
+      super((entries, observer) => {
+        if (!("__freezeResize" in window)) callback(entries, observer);
+      });
+    }
+  };
+};
+
+/** Resolves after layout and the resize observations that follow it. */
+const settle = (page: import("@playwright/test").Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+    for (let i = 0; i < 3; i++)
+      await new Promise((done) => requestAnimationFrame(done));
+  });
 
 interface AxNode {
   nodeId: string;
@@ -136,10 +175,60 @@ test.describe("print media (built frontend)", () => {
   for (const view of ["settings", "help"] as const) {
     test(`the ${view} view does not print`, async ({ page }) => {
       await openApp(page);
+      await openSong(page, KEYED.title);
       await page.getByTestId(`nav-${view}`).click();
       await expect(page.getByTestId(`${view}-view`)).toBeVisible();
+      const pane = page.getByTestId("song-pane");
+      await expect(pane).toBeHidden();
+      // Out of flow and invisible, all of its content included.
+      await expect(pane).toHaveCSS("visibility", "hidden");
+      await expect(pane).toHaveCSS("position", "fixed");
+      expect(
+        await pane.evaluate(
+          (el) =>
+            [...el.querySelectorAll("*")].filter(
+              (c) => getComputedStyle(c).visibility !== "hidden",
+            ).length,
+        ),
+      ).toBe(0);
       await page.emulateMedia({ media: "print" });
       await expect(page.getByTestId(`${view}-view`)).toBeHidden();
+      await expect(page.getByTestId("song-title")).toBeVisible();
+      await expect(page.getByTestId("song-title")).toHaveText(KEYED.title);
+      const lyrics = page.locator('[data-song] [data-line="lyric"]');
+      await expect(lyrics).toHaveCount(2);
+      await expect(lyrics.nth(0)).toBeVisible();
+      await expect(lyrics.nth(1)).toBeVisible();
+      const chords = page.locator("[data-song] [data-chord-box]");
+      await expect(chords.first()).toBeVisible();
+    });
+  }
+
+  for (const view of ["settings", "help"] as const) {
+    // A real print does not wait for ResizeObserver: the padding the overlap
+    // pass wrote for the screen must still be there under Settings and Help.
+    test(`a dense song prints without chord overlaps from ${view}`, async ({
+      page,
+    }) => {
+      await page.addInitScript(freezableResizeObserver);
+      await openApp(page);
+      await openSong(page, DENSE.title);
+      await settle(page);
+      expect(await chordOverlaps(page)).toBe(0);
+      const pane = page.getByTestId("song-pane");
+      const width = () => pane.evaluate((el) => el.clientWidth);
+      const songsWidth = await width();
+
+      await page.getByTestId(`nav-${view}`).click();
+      await expect(page.getByTestId(`${view}-view`)).toBeVisible();
+      await settle(page);
+      expect.soft(await width()).toBe(songsWidth);
+      await page.evaluate(() =>
+        Object.assign(window, { __freezeResize: true }),
+      );
+      await page.emulateMedia({ media: "print" });
+      await expect(page.getByTestId("song-title")).toBeVisible();
+      expect(await chordOverlaps(page)).toBe(0);
     });
   }
 

@@ -95,7 +95,11 @@ describe("rail navigation", () => {
     click("nav-settings");
     current("nav-settings");
     expect(byId("settings-view")).toBeInTheDocument();
-    expect(screen.queryByTestId("song-pane")).toBeNull();
+    // Present for printing, but not reachable on screen.
+    expect(byId("song-pane")).toHaveAttribute("inert");
+    expect(byId("song-pane")).toHaveAttribute("aria-hidden", "true");
+    expect(within(byId("song-pane")).getByTestId("song-title")).toBeTruthy();
+    expect(byId("song-pane")).not.toHaveAttribute("id");
     expect(screen.queryByTestId("search-input")).toBeNull();
     click("nav-help");
     current("nav-help");
@@ -105,6 +109,8 @@ describe("rail navigation", () => {
     current("tab-setlists");
     expect(byId("sidebar-panel-setlists")).toBeInTheDocument();
     click("tab-songs");
+    expect(byId("song-pane")).not.toHaveAttribute("inert");
+    expect(byId("song-pane")).not.toHaveAttribute("aria-hidden");
     expect(byId("song-title")).toHaveTextContent("Alpha");
   });
 
@@ -175,6 +181,46 @@ describe("shortcuts", () => {
     current("tab-songs");
     click("shortcut-close");
     expect(screen.queryByTestId("shortcut-sheet")).toBeNull();
+  });
+
+  it("moves focus into the view a shortcut switches to", async () => {
+    await renderApp();
+    press(",", { ctrlKey: true });
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: STRINGS.settingsTitle,
+    });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(heading).toHaveAttribute("tabindex", "-1");
+    press("F1");
+    await waitFor(() => expect(byId("help-search")).toHaveFocus());
+    press("2", { altKey: true });
+    await waitFor(() => expect(byId("setlist-name-input")).toHaveFocus());
+    press("1", { altKey: true });
+    await waitFor(() => expect(byId("search-input")).toHaveFocus());
+  });
+
+  it("focuses the view after a shortcut's discard question", async () => {
+    await renderApp();
+    dirtyEditor();
+    press("F1");
+    click("confirm-discard-yes");
+    await waitFor(() => expect(byId("help-search")).toHaveFocus());
+  });
+
+  it("leaves focus on the rail button that was clicked", async () => {
+    await renderApp();
+    for (const id of [
+      "nav-settings",
+      "nav-help",
+      "tab-setlists",
+      "tab-songs",
+    ]) {
+      byId(id).focus();
+      click(id);
+      await act(async () => {});
+      expect(byId(id)).toHaveFocus();
+    }
   });
 
   it("leaves single keys to text fields", async () => {
