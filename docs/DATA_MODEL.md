@@ -291,11 +291,17 @@ server version), `ollama_list_models` (installed models, sorted by name),
 `ollama_generate` and `ollama_cancel` (aborts the in-flight generate with that
 request id). None uses `DbState`. A base URL must be `http` or `https`, without
 a user name or password, and its host `localhost`, a `*.local` name or a
-loopback, private or link-local address. Redirects are not followed and proxies
+loopback, private or link-local address. A `localhost` or `*.local` name is
+resolved before the request: every resolved address must be loopback, private or
+link-local (otherwise `invalidUrl`; no address is `unreachable`), and the request
+connects only to the checked addresses. Redirects are not followed and proxies
 are ignored. Check and list time out after 5 seconds; the generate timeout is
-clamped to 10 to 600 seconds. A failure is an `OllamaError` `{kind, message}`
-whose `kind` is `invalidUrl`, `unreachable`, `timeout`, `modelNotFound`, `http`,
-`badResponse` or `cancelled`.
+clamped to 10 to 600 seconds. A reply body over 8 MiB, success or error, is
+refused as `badResponse` ("reply too large"). A failure is an `OllamaError`
+`{kind, message}` whose `kind` is `invalidUrl`, `unreachable`, `timeout`,
+`modelNotFound`, `http`, `badResponse`, `cancelled` or `notOllama`. A 404 from
+`/api/version` or `/api/tags` is `notOllama`; a 404 from `/api/generate` is
+`modelNotFound`.
 
 The database file is `<app_data_dir>/shir.db` (app identifier
 `com.kdcllc.shir`). If it cannot be opened, startup logs one line,
