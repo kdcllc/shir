@@ -1,0 +1,34 @@
+[
+  {
+    "type": "cycle",
+    "from": "apps/desktop/src/components/OllamaSettings.tsx",
+    "to": "apps/desktop/src/components/SettingsView.tsx",
+    "unresolvedTo": "./SettingsView",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/desktop/src/components/SettingsView.tsx",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/desktop/src/components/OllamaSettings.tsx",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,7 @@
+# Lean profile: no pre-commit commands. Both gates run on every push.
+pre-push:
+  commands:
+    design-gate:
+      run: g=".claude/skills/software-design/scripts/gate"; [ -f "$g" ] || exit 0; exec "$g" --scope full --harness git
+    rust-gate:
+      run: bash scripts/rust-gate.sh

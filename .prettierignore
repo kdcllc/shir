@@ -18,3 +18,6 @@ packages/chord-render/bidi/__screenshots__/**
 apps/desktop/src/bindings.ts
 **/e2e/logs/**
 packages/chord-core/src/diagram/guitar.json
+design/profile.json
+design/baseline/
+.dependency-cruiser-known-violations.json

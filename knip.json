@@ -1,0 +1,47 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.{ts,mjs}"],
+      "project": ["scripts/**/*.{ts,mjs}"]
+    },
+    "apps/desktop": {
+      "entry": [
+        "src/main.tsx",
+        "src/test/setup.ts",
+        "vite.config.ts",
+        "web/**/*.web.ts",
+        "web/screenshots.capture.ts",
+        "web/*.config.ts"
+      ],
+      "project": ["src/**/*.{ts,tsx}", "web/**/*.ts"]
+    },
+    "apps/site": {
+      "entry": ["src/main.tsx", "src/app/entry.tsx", "vite.config.ts"],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "packages/chord-core": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/chord-render": {
+      "entry": [
+        "src/index.ts",
+        "harness/main.tsx",
+        "harness/strip.tsx",
+        "bidi/**/*.bidi.ts",
+        "playwright.config.ts",
+        "vite.harness.config.ts"
+      ],
+      "project": ["src/**/*.{ts,tsx}", "harness/**/*.tsx", "bidi/**/*.ts"]
+    },
+    "packages/test-fixtures": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "e2e": {
+      "entry": ["wdio.conf.ts", "specs/**/*.e2e.ts"],
+      "project": ["src/**/*.ts", "specs/**/*.ts"]
+    }
+  }
+}
