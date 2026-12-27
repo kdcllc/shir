@@ -156,10 +156,14 @@ describe("stylesheets follow the forced theme", () => {
   });
 });
 
-describe("locale toggle, song list and song header colours", () => {
-  const modules = ["LocaleToggle", "SongIndex", "SongHeader"].map(
-    (n) => `components/${n}.module.css`,
-  );
+describe("locale toggle, list, header and control colours", () => {
+  const modules = [
+    "LocaleToggle",
+    "SongIndex",
+    "SongHeader",
+    "ViewControls",
+    "LibraryControls",
+  ].map((n) => `components/${n}.module.css`);
 
   it.each(modules)("%s uses tokens, not system colours", (file) => {
     expect(

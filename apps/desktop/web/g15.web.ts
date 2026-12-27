@@ -381,6 +381,47 @@ test.describe("text contrast of the shell", () => {
         .getByText(STRINGS.key, { exact: true });
       await expectReadable(headerLabel, "song header key label");
     });
+
+    test(`view labels and filter chips are at least 4.5:1 (${scheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({
+        colorScheme: scheme === "system-dark" ? "dark" : "light",
+      });
+      await openApp(page);
+      await chooseTheme(
+        page,
+        {
+          light: STRINGS.settingsThemeLight,
+          dark: STRINGS.settingsThemeDark,
+          "system-dark": STRINGS.settingsThemeSystem,
+        }[scheme],
+      );
+      await page.getByTestId("tab-songs").click();
+      await openSong(page, KEYED.title);
+      // The Shapes label is rendered only with a capo.
+      await page.getByTestId("capo-select").selectOption("2");
+      await expect(page.getByTestId("shape-key")).toBeVisible();
+
+      for (const name of [STRINGS.transpose, STRINGS.capo, STRINGS.shapes]) {
+        const label = page
+          .getByTestId("transpose-value")
+          .locator("xpath=../..")
+          .getByText(name, { exact: true });
+        await expectReadable(label, `view control label ${name}`);
+      }
+
+      for (const [id, checked] of [
+        ["library-filter-all", "true"],
+        ["library-filter-he", "false"],
+        ["library-filter-en", "false"],
+        ["library-filter-mixed", "false"],
+      ] as const) {
+        const chip = page.getByTestId(id);
+        await expect(chip).toHaveAttribute("aria-checked", checked);
+        await expectReadable(chip, `${id} checked=${checked}`);
+      }
+    });
   }
 });
 

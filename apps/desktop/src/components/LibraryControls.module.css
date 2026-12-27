@@ -41,7 +41,7 @@
   min-block-size: 2rem;
   padding-block: var(--space-1);
   padding-inline: var(--space-3);
-  border: 1px solid var(--border, GrayText);
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: transparent;
   color: var(--text, CanvasText);
@@ -51,13 +51,13 @@
 }
 
 .radio[aria-checked="true"] {
-  border-color: Highlight;
-  background: Highlight;
-  color: HighlightText;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
 .radio:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
