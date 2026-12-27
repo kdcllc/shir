@@ -1,12 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { applyAppearance } from "./appearance";
 import { I18nProvider, initI18n } from "./i18n";
 import {
   applyDocumentLocale,
   detectLocale,
   readStoredLocale,
 } from "./i18n/locale";
+import { readSettingsPrefs } from "./settingsPrefs";
 import { logWebviewError } from "./storage";
 import { installWebviewErrorForwarder } from "./webviewErrors";
 import "chord-render/fonts.css";
@@ -20,6 +22,7 @@ const locale = detectLocale(
 );
 initI18n(locale);
 applyDocumentLocale(document, locale);
+applyAppearance(document, readSettingsPrefs(window.localStorage));
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

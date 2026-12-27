@@ -45,7 +45,6 @@
   flex-direction: column;
   gap: 0.5rem;
   margin-block-start: 0.75rem;
-  color-scheme: light dark;
 }
 
 .notice {

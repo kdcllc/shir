@@ -1,5 +1,12 @@
+@import url("./tokens.css");
+
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+
+  /* chord-render's editing colours (its fallbacks are tuned for a light page). */
+  --chord-edit-caret: var(--accent);
+  --chord-edit-hover: var(--accent-wash);
+
   font-family:
     system-ui,
     -apple-system,
@@ -11,8 +18,22 @@
     sans-serif;
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
+
+html {
+  font-size: calc(100% * var(--app-font-scale, 1));
+}
+
 body {
   margin: 0;
+  background: var(--surface);
+  color: var(--text);
 }
 
 html,
@@ -33,4 +54,31 @@ html[lang="he"] {
     Arial,
     "Noto Sans",
     sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
 }

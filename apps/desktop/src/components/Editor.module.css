@@ -40,7 +40,6 @@
   padding-inline: 0.75rem;
   border: 1px solid GrayText;
   border-radius: 0.375rem;
-  color-scheme: light dark;
 }
 
 .warnings-heading {
@@ -60,7 +59,6 @@
   display: flex;
   gap: 0.25rem;
   border-block-end: 1px solid GrayText;
-  color-scheme: light dark;
 }
 
 .tab {
@@ -127,7 +125,6 @@
   border-radius: 0.375rem;
   background: Canvas;
   color: CanvasText;
-  color-scheme: light dark;
   font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
   font-size: 0.95rem;
   text-align: start;

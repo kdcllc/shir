@@ -2,7 +2,6 @@
 .root {
   unicode-bidi: isolate;
   font-family: "Noto Sans Hebrew", Heebo, sans-serif;
-  color-scheme: light dark;
 }
 
 .hint {

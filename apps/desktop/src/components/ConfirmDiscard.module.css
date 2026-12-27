@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgb(0 0 0 / 40%);
+  background: var(--backdrop);
 }
 
 .dialog {
@@ -17,7 +17,6 @@
   border-radius: 0.5rem;
   background: Canvas;
   color: CanvasText;
-  color-scheme: light dark;
 }
 
 .dialog:focus-visible {
