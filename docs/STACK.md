@@ -71,6 +71,8 @@ JavaScript dependencies are pinned to exact versions in the `catalog:` of `pnpm-
 | Legacy encodings (RTF cp1255)            | `encoding_rs`                   | 0.8.44                                   | crate     | installed (G11) |
 | PDF text extraction                      | `pdf-extract`                   | 0.12.1                                   | crate     | installed (G11) |
 | Base64 (export payload decoding)         | `base64`                        | 0.23.1                                   | crate     | installed (G12) |
+| HTTP client (Ollama)                     | `reqwest`                       | 0.13.5                                   | crate     | installed (G15) |
+| TLS crypto provider for reqwest          | `rustls`                        | 0.23.49                                  | crate     | installed (G15) |
 | Playwright                               | `@playwright/test`              | 1.65.0                                   | npm       | installed (G1)  |
 | WebdriverIO                              | `webdriverio`                   | 10.1.0                                   | npm       | installed (G8)  |
 | WDIO CLI                                 | `@wdio/cli`                     | 10.1.0                                   | npm       | installed (G8)  |

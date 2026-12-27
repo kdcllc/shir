@@ -132,6 +132,21 @@ function install(): void {
     updatedAt: s.updatedAt,
   });
   const w = window as unknown as Record<string, unknown>;
+  // The first-run tour stays closed unless openApp is asked for it.
+  if (w.__SHIR_TOUR__ !== true) w.__SHIR_NO_TOUR__ = true;
+  interface Script {
+    check?: string;
+    list?: string;
+    generate?: string;
+    models?: string[];
+    reply?: string;
+    delayMs?: number;
+  }
+  const ollama = (): Script => (w.__SHIR_OLLAMA__ ?? {}) as Script;
+  const pending = new Map<string, () => void>();
+  const ollamaThrow = (kind: string | undefined) => {
+    if (kind !== undefined) throw { kind, message: `stub ${kind}` };
+  };
   w.isTauri = true;
   w.__TAURI_INTERNALS__ = {
     metadata: {
@@ -223,6 +238,48 @@ function install(): void {
               : args?.bytes,
         };
         return "/tmp/stub-export.docx";
+      // Local model: script with window.__SHIR_OLLAMA__ (see OllamaScript).
+      case "ollama_check":
+        ollamaThrow(ollama().check);
+        return { version: "0.9.9-test" };
+      case "ollama_list_models":
+        ollamaThrow(ollama().list);
+        return (ollama().models ?? ["llama-test"]).map((name) => ({
+          name,
+          sizeBytes: null,
+        }));
+      case "ollama_generate": {
+        w.__ollamaCalls ??= [] as unknown[];
+        (w.__ollamaCalls as unknown[]).push(args);
+        const script = ollama();
+        if (script.delayMs !== undefined) {
+          await new Promise<void>((done, fail) => {
+            const timer = setTimeout(done, script.delayMs);
+            pending.set(String(args?.requestId), () => {
+              clearTimeout(timer);
+              fail({ kind: "cancelled", message: "cancelled" });
+            });
+          });
+        }
+        ollamaThrow(script.generate);
+        return script.reply ?? "";
+      }
+      case "ollama_cancel":
+        w.__ollamaCancelled ??= [] as unknown[];
+        (w.__ollamaCancelled as unknown[]).push(args?.requestId);
+        pending.get(String(args?.requestId))?.();
+        return null;
+      // Text-mode AI import: set window.__SHIR_DOCUMENT__ to "pick" a document.
+      case "plugin:dialog|open":
+        return w.__SHIR_DOCUMENT__ === undefined
+          ? null
+          : "/tmp/stub-songs.docx";
+      case "extract_document":
+        return {
+          format: "docx",
+          blocks: [{ kind: "paragraph", text: String(w.__SHIR_DOCUMENT__) }],
+          warnings: [],
+        };
       case "plugin:app|version":
         return "0.2.0-test";
       case "plugin:updater|check": {
@@ -249,8 +306,39 @@ function install(): void {
   }
 }
 
-/** Runs the app in DB mode against the in-memory library above. */
-export async function openApp(page: Page): Promise<void> {
+/** Scripted local-model answers; an error field names an `OllamaErrorKind`. */
+export interface OllamaScript {
+  check?: string;
+  list?: string;
+  generate?: string;
+  models?: string[];
+  reply?: string;
+  /** Delays `ollama_generate` so it can be cancelled. */
+  delayMs?: number;
+}
+
+/**
+ * Runs the app in DB mode against the in-memory library above. `tour` lets the
+ * first-run tour open (it is otherwise suppressed).
+ */
+export async function openApp(
+  page: Page,
+  options: { tour?: boolean; ollama?: OllamaScript } = {},
+): Promise<void> {
+  if (options.tour === true) {
+    await page.addInitScript(() => {
+      // Automation also suppresses the tour.
+      Object.defineProperty(Navigator.prototype, "webdriver", {
+        get: () => false,
+      });
+      (window as unknown as Record<string, unknown>).__SHIR_TOUR__ = true;
+    });
+  }
+  if (options.ollama !== undefined) {
+    await page.addInitScript((script) => {
+      (window as unknown as Record<string, unknown>).__SHIR_OLLAMA__ = script;
+    }, options.ollama);
+  }
   await page.addInitScript(install);
   await page.goto("/");
   await page.waitForSelector('[data-testid="song-list"] button');

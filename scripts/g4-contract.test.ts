@@ -32,6 +32,10 @@ const COMMANDS = [
   "removeSetlistItem",
   "reorderSetlistItems",
   "updateSetlistItem",
+  "ollamaCheck",
+  "ollamaListModels",
+  "ollamaGenerate",
+  "ollamaCancel",
 ];
 const ERROR_KINDS = [
   "NotFound",
@@ -60,6 +64,10 @@ const SNAKE = [
   "remove_setlist_item",
   "reorder_setlist_items",
   "update_setlist_item",
+  "ollama_check",
+  "ollama_list_models",
+  "ollama_generate",
+  "ollama_cancel",
 ];
 const STACK_PKGS = [
   "rusqlite",
@@ -196,11 +204,11 @@ function bindingsCommands(src: string): string[] {
 describe("(b) bindings.ts commands", () => {
   const src = read("apps/desktop/src/bindings.ts");
 
-  it("exports exactly the nineteen commands (storage, setlist, file and log)", () => {
+  it("exports exactly the twenty-three commands (storage, setlist, file, Ollama and log)", () => {
     expect(sorted(bindingsCommands(src))).toEqual(sorted(COMMANDS));
   });
 
-  it("negative: a twentieth command is detected", () => {
+  it("negative: a twenty-fourth command is detected", () => {
     const mutated = src.replace(
       "export const commands = {\n",
       "export const commands = {\n\tpurgeAll: () => 1,\n",
@@ -271,7 +279,7 @@ describe("(d) build.rs and capability", () => {
   const build = read("apps/desktop/src-tauri/build.rs");
   const cap = read("apps/desktop/src-tauri/capabilities/default.json");
 
-  it("build.rs lists exactly the nineteen commands", () => {
+  it("build.rs lists exactly the twenty-three commands", () => {
     expect(sorted(buildRsCommands(build))).toEqual(sorted(SNAKE));
   });
 
@@ -295,7 +303,7 @@ describe("(d) build.rs and capability", () => {
     expect(expected.filter((p) => !actual.includes(p))).toEqual([]);
   });
 
-  it("negative: a twentieth build.rs command is detected", () => {
+  it("negative: a twenty-fourth build.rs command is detected", () => {
     const mutated = build.replace(
       '"search_songs",',
       '"search_songs",\n"purge_all",',

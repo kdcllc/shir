@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgb(0 0 0 / 40%);
+  background: var(--backdrop);
 }
 
 /* The dialog scrolls inside the viewport (800x600 and smaller). */
@@ -16,15 +16,22 @@
   max-block-size: 100%;
   padding-block: 1rem;
   padding-inline: 1.25rem;
-  border: 1px solid GrayText;
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: Canvas;
   color: CanvasText;
-  color-scheme: light dark;
 }
 
 .dialog:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring);
+}
+
+/* WCAG 2.5.8 target size for every button in the dialog. */
+.dialog button {
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
 }
 
 .title {
@@ -78,13 +85,13 @@
   flex-basis: 100%;
   margin-block: 0;
   font-size: 0.85rem;
-  color: GrayText;
+  color: var(--text-muted);
 }
 
 .hint {
   margin-block: 0.25rem;
   font-size: 0.85rem;
-  color: GrayText;
+  color: var(--text-muted);
 }
 
 .error {
@@ -119,6 +126,23 @@
   align-items: center;
   gap: 0.5rem;
   margin-block-start: 0.5rem;
+}
+
+.local {
+  margin-block-start: 0.25rem;
+}
+
+.run {
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.run:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .actions {

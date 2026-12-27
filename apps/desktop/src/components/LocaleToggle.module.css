@@ -1,29 +1,35 @@
 .toggle {
   display: inline-flex;
   flex: none;
-  border: 1px solid GrayText;
+  border: 1px solid var(--border);
   border-radius: 0.375rem;
   overflow: hidden;
 }
 
 .button {
-  padding-block: 0.2rem;
-  padding-inline: 0.5rem;
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
   border: 0;
-  background: ButtonFace;
-  color: ButtonText;
-  color-scheme: light dark;
+  background: var(--surface-raised);
+  color: var(--text);
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
 }
 
 .button[aria-pressed="true"] {
-  background: Highlight;
-  color: HighlightText;
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .button:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
+}
+
+/* The ring would vanish into the accent fill of the pressed button. */
+.button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--accent-text);
 }

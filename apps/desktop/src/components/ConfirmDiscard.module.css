@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgb(0 0 0 / 40%);
+  background: var(--backdrop);
 }
 
 .dialog {
@@ -13,15 +13,14 @@
   max-inline-size: 26rem;
   padding-block: 1rem;
   padding-inline: 1.25rem;
-  border: 1px solid GrayText;
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: Canvas;
   color: CanvasText;
-  color-scheme: light dark;
 }
 
 .dialog:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring);
 }
 
 .title {

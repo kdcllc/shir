@@ -21,29 +21,29 @@
 }
 
 .item:hover {
-  background: ButtonFace;
+  background: var(--surface-sunken);
 }
 
-@supports (color: color-mix(in srgb, CanvasText 8%, Canvas)) {
+@supports (color: color-mix(in srgb, red 8%, white)) {
   .item:hover {
-    background: color-mix(in srgb, CanvasText 8%, Canvas);
+    background: color-mix(in srgb, var(--text) 8%, var(--surface));
   }
 }
 
 .item:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
 .item[aria-current="true"] {
-  border-color: Highlight;
-  background: Canvas;
+  border-color: var(--accent);
+  background: var(--surface);
   font-weight: 600;
 }
 
-@supports (color: color-mix(in srgb, Highlight 15%, Canvas)) {
+@supports (color: color-mix(in srgb, red 15%, white)) {
   .item[aria-current="true"] {
-    background: color-mix(in srgb, Highlight 15%, Canvas);
+    background: color-mix(in srgb, var(--accent) 15%, var(--surface));
   }
 }
 
@@ -54,13 +54,13 @@
 
 .artist {
   font-size: 0.85rem;
-  color: GrayText;
+  color: var(--text-muted);
   unicode-bidi: plaintext;
 }
 
 .key {
   font-size: 0.8rem;
-  color: GrayText;
+  color: var(--text-muted);
   unicode-bidi: isolate;
 }
 
@@ -68,18 +68,18 @@
   margin-block-start: 0.15rem;
   padding-block: 0.05rem;
   padding-inline: 0.35rem;
-  border: 1px solid GrayText;
+  border: 1px solid var(--text-muted);
   border-radius: 0.25rem;
   font-size: 0.7rem;
   font-weight: 400;
-  color: GrayText;
+  color: var(--text-muted);
 }
 
 .snippet {
   max-inline-size: 100%;
   font-size: 0.8rem;
   font-weight: 400;
-  color: GrayText;
+  color: var(--text-muted);
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
 }
@@ -110,13 +110,13 @@
   border: 1px solid transparent;
   border-radius: 0.375rem;
   background: transparent;
-  color: GrayText;
+  color: var(--text-muted);
   font: inherit;
   cursor: pointer;
 }
 
 .remove:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -126,6 +126,6 @@
 }
 
 .remove:hover:not(:disabled) {
-  border-color: GrayText;
+  border-color: var(--text-muted);
   color: CanvasText;
 }

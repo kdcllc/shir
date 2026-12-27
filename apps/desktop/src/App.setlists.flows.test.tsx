@@ -260,8 +260,8 @@ describe("bundled mode", () => {
     vi.mocked(listSongs).mockRejectedValue(new Error("unavailable"));
     render(<App />);
     await screen.findAllByTestId("song-item");
-    expect(screen.queryByTestId("tab-setlists")).toBeNull();
-    expect(screen.queryByTestId("sidebar-tabs")).toBeNull();
+    expect(screen.getByTestId("tab-setlists")).toBeDisabled();
+    expect(screen.queryByTestId("sidebar-panel-setlists")).toBeNull();
     expect(listSetlists).not.toHaveBeenCalled();
   });
 });

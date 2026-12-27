@@ -108,3 +108,42 @@ for (const lang of ["en", "he"] as const) {
     });
   });
 }
+
+// The g15 views, per theme. Written to the untracked test-results folder so the
+// site's screenshots are not touched.
+const VIEWS_OUT = resolve(import.meta.dirname, "../test-results/g15-shots");
+
+for (const lang of ["en", "he"] as const) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`g15 views ${lang} ${theme}`, async ({ page }) => {
+      await page.addInitScript((value) => {
+        localStorage.setItem(
+          "shir.settings",
+          JSON.stringify({ theme: value, fontScale: 100 }),
+        );
+      }, theme);
+      const capture = async (name: string) => {
+        await settle(page);
+        await page.screenshot({
+          path: `${VIEWS_OUT}/${name}-${theme}-${lang}.png`,
+        });
+      };
+      await start(page, lang);
+      await openSong(page, songTitle(lang));
+      await capture("songs");
+      for (const view of ["settings", "help"] as const) {
+        await page.getByTestId(`nav-${view}`).click();
+        await expect(page.getByTestId(`${view}-view`)).toBeVisible();
+        await capture(view);
+      }
+    });
+  }
+
+  test(`g15 tour ${lang}`, async ({ page }) => {
+    await openApp(page, { tour: true });
+    if (lang === "he") await page.getByTestId("locale-he").click();
+    await expect(page.getByTestId("tour")).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${VIEWS_OUT}/tour-${lang}.png` });
+  });
+}

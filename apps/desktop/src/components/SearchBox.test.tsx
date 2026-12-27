@@ -11,7 +11,7 @@ describe("SearchBox", () => {
     expect(input).toHaveAttribute("aria-label", "Search songs");
     expect(input).toHaveAttribute(
       "placeholder",
-      "Search title, artist or lyrics",
+      "Search songs · Press / or Ctrl+K",
     );
     expect(input).toBeEnabled();
   });

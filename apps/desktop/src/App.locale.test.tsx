@@ -87,11 +87,13 @@ async function openSong(title: string) {
 }
 
 describe("App interface language", () => {
-  it("puts the toggle in the sidebar heading row", async () => {
+  it("puts the toggle in the rail footer beside About", async () => {
     await renderDb();
     const toggle = screen.getByTestId("locale-toggle");
-    const h1 = document.querySelector("h1")!;
-    expect(toggle.parentElement).toBe(h1.parentElement);
+    expect(screen.getByTestId("nav-rail")).toContainElement(toggle);
+    expect(toggle.parentElement).toBe(
+      screen.getByTestId("about-open").parentElement,
+    );
   });
 
   it("switches html lang/dir, strings and storage, and back", async () => {

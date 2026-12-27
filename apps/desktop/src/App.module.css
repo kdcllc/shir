@@ -1,82 +1,182 @@
 .root {
   display: grid;
-  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+
+  /* The rail's width, not `auto`: print hides the rail and its track must stay. */
+  grid-template-columns: 5.5rem minmax(16rem, 22rem) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   block-size: 100%;
 }
 
+.rail {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  min-block-size: 0;
+}
+
+/* The library column. */
 .sidebar {
+  grid-column: 2;
+  grid-row: 1;
   overflow: auto;
   min-block-size: 0;
-  padding-block: 1rem;
-  padding-inline: 1rem;
-  border-inline-end: 1px solid GrayText;
-}
-
-@supports (color: color-mix(in srgb, red, blue)) {
-  .sidebar {
-    border-inline-end: 1px solid
-      color-mix(in srgb, currentcolor 20%, transparent);
-  }
-}
-
-.heading-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-block-end: 1rem;
-}
-
-.heading {
-  margin-block: 0;
-  font-size: 1.25rem;
+  padding-block-end: var(--space-4);
+  padding-inline: var(--space-4);
+  border-inline-end: 1px solid var(--border);
 }
 
 .pane {
+  grid-column: 3;
+  grid-row: 1;
   overflow: auto;
   min-block-size: 0;
-  padding-block: 1rem;
-  padding-inline: 1.5rem;
+  padding-block: var(--space-4);
+  padding-inline: var(--space-5);
+}
+
+/*
+ * Under Settings and Help the pane is only there to be printed. Invisible but
+ * still laid out at the Songs view's pane width (rail 5.5rem,
+ * library column 22rem): at zero width the chord overlap pass clears its padding.
+ */
+.pane-hidden {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  inline-size: calc(100% - 5.5rem - 22rem);
+  visibility: hidden;
+}
+
+/* A shortcut focuses the view's heading; it is not a control, so no ring. */
+.full h1:focus {
+  outline: none;
+}
+
+/* Settings and Help take the library column and the pane together. */
+.full {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  overflow: auto;
+  min-block-size: 0;
+}
+
+/* Fixed-position overlays must not claim a grid cell. */
+.overlay {
+  position: absolute;
+}
+
+.skip {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 10;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 2px solid var(--focus-ring);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.skip:not(:focus) {
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.back {
+  display: none;
+  min-block-size: 44px;
+  margin-block-end: var(--space-3);
+  font: inherit;
+}
+
+.sticky {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 0;
+  padding-block: var(--space-3) var(--space-2);
+  background: var(--surface);
+}
+
+.heading {
+  margin-block: 0 var(--space-2);
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.search-row > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The hint sits at the column's end edge, so its popover opens inwards. */
+.search-row [role="dialog"] {
+  inset-inline: auto 0;
 }
 
 .library {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-block-start: 0.75rem;
-  color-scheme: light dark;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
 }
 
 .notice {
-  margin-block: 0.5rem 0.75rem;
+  margin-block: var(--space-2) var(--space-3);
   font-size: 0.85rem;
-  color: GrayText;
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 
-.status {
-  margin-block: 0.25rem 0;
-  min-block-size: 1.25rem;
+.status,
+.count {
+  margin-block: var(--space-1) 0;
   font-size: 0.85rem;
-  color: GrayText;
+  color: var(--text-muted);
+}
+
+.count {
+  margin-block-start: var(--space-3);
+}
+
+.status:empty,
+.count:empty {
+  margin-block: 0;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block-end: 0.75rem;
+  gap: var(--space-2);
+  margin-block: var(--space-2) var(--space-3);
+}
+
+.actions button {
+  min-block-size: 2.25rem;
+  font: inherit;
+  font-size: 0.85rem;
 }
 
 .report {
-  margin-block-end: 0.75rem;
+  margin-block-end: var(--space-3);
   font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
 
 .report p {
-  margin-block: 0.25rem;
+  margin-block: var(--space-1);
 }
 
 .report-items {
@@ -88,7 +188,7 @@
 .header-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--space-3);
   align-items: flex-start;
   justify-content: space-between;
 }
@@ -96,13 +196,13 @@
 .header-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .delete-status {
-  margin-block: 0.5rem 0;
+  margin-block: var(--space-2) 0;
   font-size: 0.85rem;
-  color: GrayText;
+  color: var(--text-muted);
 }
 
 .delete-status:empty {
@@ -113,7 +213,7 @@
   margin-block: 0;
   align-self: center;
   font-size: 0.85rem;
-  color: GrayText;
+  color: var(--text-muted);
 }
 
 .tabpanel {
@@ -121,14 +221,80 @@
 }
 
 .about-open {
-  margin-inline-start: auto;
-  min-inline-size: 2rem;
-  min-block-size: 2rem;
-  border: 1px solid GrayText;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border: 1px solid var(--border);
   border-radius: 50%;
   background: transparent;
   color: inherit;
   font: inherit;
   font-style: italic;
   cursor: pointer;
+}
+
+/*
+ * Below 900px: the rail plus one column. Not screen-only: the printed pane keeps
+ * the width it has on screen.
+ */
+@media (width < 900px) {
+  .root {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+
+  .sidebar,
+  .pane {
+    grid-column: 2;
+  }
+
+  .full {
+    grid-column: 2;
+  }
+
+  .pane-hidden {
+    inline-size: calc(100% - 5.5rem);
+  }
+}
+
+/* The hidden column keeps its layout (`visibility`), so chord positions measured in it stay correct. */
+@media screen and (width < 900px) {
+  .sidebar {
+    border-inline-end: 0;
+  }
+
+  .root[data-pane="true"] > .sidebar,
+  .root:not([data-pane="true"]) > .pane {
+    visibility: hidden;
+  }
+
+  .back {
+    display: block;
+  }
+}
+
+/*
+ * The grid and the pane's padding stay as on screen: the chord padding was
+ * measured at that width, and a real print does not wait to measure again.
+ */
+@media print {
+  .root {
+    block-size: auto;
+  }
+
+  .rail,
+  .sidebar,
+  .skip,
+  .back {
+    display: none;
+  }
+
+  .pane,
+  .full {
+    overflow: visible;
+  }
+
+  .pane-hidden {
+    position: static;
+    inline-size: auto;
+    visibility: visible;
+  }
 }

@@ -364,7 +364,7 @@ describe("App language switch", () => {
     switchToMarkers();
     await waitFor(() =>
       expect(screen.getByTestId("search-empty")).toHaveTextContent(
-        "⟦noResults⟧",
+        "⟦emptySearchTitle⟧",
       ),
     );
     expect(leftovers()).toEqual([]);

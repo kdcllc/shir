@@ -1,0 +1,76 @@
+.rail {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  overflow: hidden auto;
+  inline-size: 5.5rem;
+  min-block-size: 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-1);
+  border-inline-end: 1px solid var(--border);
+  background: var(--surface-raised, Canvas);
+  color: var(--text, CanvasText);
+}
+
+.items,
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.footer {
+  align-items: center;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-block-size: max(3.5rem, 44px);
+  min-inline-size: 44px;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-1);
+  border: 1px solid transparent;
+  border-inline-start-width: 3px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.item[aria-current="page"] {
+  border-inline-start-color: var(--accent);
+  background: var(--accent-wash, Canvas);
+  font-weight: 700;
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+}
+
+.item:hover:not(:disabled) {
+  background: var(--surface-sunken, Canvas);
+}
+
+.icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

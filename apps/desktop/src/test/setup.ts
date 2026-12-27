@@ -1,11 +1,19 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach, beforeAll } from "vitest";
+import { afterEach, beforeAll, beforeEach } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { i18n, initI18n } from "../i18n";
 import { applyDocumentLocale, LOCALE_STORAGE_KEY } from "../i18n/locale";
 
 beforeAll(() => {
   initI18n("en");
+});
+
+beforeEach(() => {
+  window.localStorage.removeItem("shir.settings");
+  window.localStorage.removeItem("shir.ai");
+  window.localStorage.removeItem("shir.help");
+  // Keeps the first-run tour out of unrelated tests; tour tests delete the flag.
+  window.__SHIR_NO_TOUR__ = true;
 });
 
 afterEach(() => {

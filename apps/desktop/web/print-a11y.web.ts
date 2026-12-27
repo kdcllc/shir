@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { STRINGS } from "../src/strings";
-import { KEYED, KEYLESS, openApp, openSong } from "./stub";
+import { DENSE, KEYED, KEYLESS, openApp, openSong } from "./stub";
 
 /** Every `[data-ui-chrome]` element's computed display (must all be none in print). */
 const chromeDisplays = (page: import("@playwright/test").Page) =>
@@ -13,6 +13,45 @@ const chromeDisplays = (page: import("@playwright/test").Page) =>
       display: getComputedStyle(el).display,
     })),
   );
+
+/** Pairs of intersecting chord boxes. */
+const chordOverlaps = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => {
+    const boxes = [
+      ...document.querySelectorAll("[data-song] [data-chord-box]"),
+    ].map((el) => el.getBoundingClientRect());
+    return boxes.flatMap((a, i) =>
+      boxes
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            a.left < b.right - 0.5 &&
+            b.left < a.right - 0.5 &&
+            a.top < b.bottom - 0.5 &&
+            b.top < a.bottom - 0.5,
+        ),
+    ).length;
+  });
+
+/** Lets a test stop every later ResizeObserver callback (`__freezeResize`). */
+const freezableResizeObserver = () => {
+  const Native = window.ResizeObserver;
+  window.ResizeObserver = class extends Native {
+    constructor(callback: ResizeObserverCallback) {
+      super((entries, observer) => {
+        if (!("__freezeResize" in window)) callback(entries, observer);
+      });
+    }
+  };
+};
+
+/** Resolves after layout and the resize observations that follow it. */
+const settle = (page: import("@playwright/test").Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+    for (let i = 0; i < 3; i++)
+      await new Promise((done) => requestAnimationFrame(done));
+  });
 
 interface AxNode {
   nodeId: string;
@@ -70,6 +109,23 @@ async function axSubtreeText(
   return parts.join(" ");
 }
 
+/** Chord boxes, and the farthest a box's start edge is from its syllable's. */
+const chordGeometry = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => {
+    const deltas = [
+      ...document.querySelectorAll("[data-song] [data-anchor]"),
+    ].map((anchor) => {
+      const box = anchor.querySelector("[data-chord-box]") as HTMLElement;
+      const syllable = document.createRange();
+      syllable.selectNode(anchor.firstChild as Node);
+      const s = syllable.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      // `dir` on the box is its syllable's direction: the logical start edge.
+      return Math.abs(box.dir === "rtl" ? b.right - s.right : b.left - s.left);
+    });
+    return { anchors: deltas.length, maxDelta: Math.max(...deltas) };
+  });
+
 test.describe("print media (built frontend)", () => {
   test("F28: viewer chrome is hidden, song content stays", async ({ page }) => {
     await openApp(page);
@@ -83,6 +139,7 @@ test.describe("print media (built frontend)", () => {
       "library-filter-all",
       "search-input",
       "new-song",
+      "nav-rail",
     ];
     for (const id of controls) {
       await expect(page.getByTestId(id), id).toBeVisible();
@@ -97,6 +154,7 @@ test.describe("print media (built frontend)", () => {
     expect(chrome.length).toBeGreaterThan(5);
     expect(chrome.filter((c) => c.display !== "none")).toEqual([]);
     for (const id of [
+      "nav-rail",
       "locale-toggle",
       "song-list",
       "edit-song",
@@ -130,6 +188,106 @@ test.describe("print media (built frontend)", () => {
     await expect(page.getByTestId("sounding-key")).toBeVisible();
     await expect(page.getByTestId("sounding-key")).toHaveText(KEYED.key);
   });
+
+  for (const view of ["settings", "help"] as const) {
+    test(`the ${view} view does not print`, async ({ page }) => {
+      await openApp(page);
+      await openSong(page, KEYED.title);
+      await page.getByTestId(`nav-${view}`).click();
+      await expect(page.getByTestId(`${view}-view`)).toBeVisible();
+      const pane = page.getByTestId("song-pane");
+      await expect(pane).toBeHidden();
+      // Out of flow and invisible, all of its content included.
+      await expect(pane).toHaveCSS("visibility", "hidden");
+      await expect(pane).toHaveCSS("position", "fixed");
+      expect(
+        await pane.evaluate(
+          (el) =>
+            [...el.querySelectorAll("*")].filter(
+              (c) => getComputedStyle(c).visibility !== "hidden",
+            ).length,
+        ),
+      ).toBe(0);
+      await page.emulateMedia({ media: "print" });
+      await expect(page.getByTestId(`${view}-view`)).toBeHidden();
+      await expect(page.getByTestId("song-title")).toBeVisible();
+      await expect(page.getByTestId("song-title")).toHaveText(KEYED.title);
+      const lyrics = page.locator('[data-song] [data-line="lyric"]');
+      await expect(lyrics).toHaveCount(2);
+      await expect(lyrics.nth(0)).toBeVisible();
+      await expect(lyrics.nth(1)).toBeVisible();
+      const chords = page.locator("[data-song] [data-chord-box]");
+      await expect(chords.first()).toBeVisible();
+    });
+  }
+
+  for (const view of ["songs", "settings"] as const) {
+    // The ResizeObserver stays live: the printed pane must keep the screen's
+    // width, or the chords move under the padding measured there.
+    test(`a dense song keeps its chord layout in print from ${view}`, async ({
+      page,
+    }) => {
+      await openApp(page);
+      await openSong(page, DENSE.title);
+      await settle(page);
+      const pane = page.getByTestId("song-pane");
+      const box = () =>
+        pane.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return {
+            inlineSize: el.getBoundingClientRect().width,
+            paddingStart: style.paddingInlineStart,
+            paddingEnd: style.paddingInlineEnd,
+          };
+        });
+      const onScreen = await box();
+      if (view === "settings") {
+        await page.getByTestId("nav-settings").click();
+        await expect(page.getByTestId("settings-view")).toBeVisible();
+        await settle(page);
+      }
+
+      await page.emulateMedia({ media: "print" });
+      for (const wait of [0, 3000]) {
+        await page.waitForTimeout(wait);
+        const { anchors, maxDelta } = await chordGeometry(page);
+        expect(anchors).toBeGreaterThan(5);
+        expect.soft(maxDelta, `maxDelta after ${wait} ms`).toBeLessThan(2);
+        expect
+          .soft(await chordOverlaps(page), `overlaps after ${wait} ms`)
+          .toBe(0);
+        expect.soft(await box(), `pane after ${wait} ms`).toEqual(onScreen);
+      }
+    });
+  }
+
+  for (const view of ["settings", "help"] as const) {
+    // A real print does not wait for ResizeObserver: the padding the overlap
+    // pass wrote for the screen must still be there under Settings and Help.
+    test(`a dense song prints without chord overlaps from ${view}`, async ({
+      page,
+    }) => {
+      await page.addInitScript(freezableResizeObserver);
+      await openApp(page);
+      await openSong(page, DENSE.title);
+      await settle(page);
+      expect(await chordOverlaps(page)).toBe(0);
+      const pane = page.getByTestId("song-pane");
+      const width = () => pane.evaluate((el) => el.clientWidth);
+      const songsWidth = await width();
+
+      await page.getByTestId(`nav-${view}`).click();
+      await expect(page.getByTestId(`${view}-view`)).toBeVisible();
+      await settle(page);
+      expect.soft(await width()).toBe(songsWidth);
+      await page.evaluate(() =>
+        Object.assign(window, { __freezeResize: true }),
+      );
+      await page.emulateMedia({ media: "print" });
+      await expect(page.getByTestId("song-title")).toBeVisible();
+      expect(await chordOverlaps(page)).toBe(0);
+    });
+  }
 
   test("F36: the open editor prints no controls", async ({ page }) => {
     await openApp(page);
@@ -228,7 +386,7 @@ test.describe("accessibility (built frontend)", () => {
     expect(name + descendants).toContain(STRINGS.chordUnknown);
   });
 
-  test("sidebar panels are tabpanels in Chromium's accessibility tree", async ({
+  test("sidebar panels are named regions in Chromium's accessibility tree", async ({
     page,
     browserName,
   }) => {
@@ -239,7 +397,7 @@ test.describe("accessibility (built frontend)", () => {
 
     const songs = await axNodeFor(cdp, '[data-testid="sidebar-panel-songs"]');
     expect(songs, "no AX node for sidebar-panel-songs").toBeDefined();
-    expect(songs?.role?.value).toBe("tabpanel");
+    expect(songs?.role?.value).toBe("region");
     expect(songs?.ignored).not.toBe(true);
 
     await page.getByTestId("tab-setlists").click();
@@ -248,7 +406,7 @@ test.describe("accessibility (built frontend)", () => {
       '[data-testid="sidebar-panel-setlists"]',
     );
     expect(setlists, "no AX node for sidebar-panel-setlists").toBeDefined();
-    expect(setlists?.role?.value).toBe("tabpanel");
+    expect(setlists?.role?.value).toBe("region");
     expect(setlists?.ignored).not.toBe(true);
   });
 });

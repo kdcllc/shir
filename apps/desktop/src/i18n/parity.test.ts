@@ -21,6 +21,7 @@ describe("EN / HE key parity", () => {
       "diagnosticsCount",
       "importQueued",
       "importSummary",
+      "searchResultsCount",
       "setlistItemCount",
     ]);
   });

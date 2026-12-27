@@ -1,9 +1,14 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { buildAiPrompt, parseAiReply, splitGraphemes } from "chord-core";
 import type { AiReplyResult, AiReplySong, DocumentFormat } from "chord-core";
+import { readAiPrefs } from "../aiPrefs";
+import type { AiPrefs } from "../aiPrefs";
 import { useT } from "../i18n";
+import { ollamaClient, OllamaFailure } from "../ollama";
+import type { OllamaGenerateRequest } from "../ollama";
 import styles from "./AiImportDialog.module.css";
+import { HintButton } from "./HintButton";
 import { useDialogFocus } from "./useDialogFocus";
 
 export interface AiDocument {
@@ -13,6 +18,11 @@ export interface AiDocument {
   format?: DocumentFormat | undefined;
 }
 
+export interface LocalModel {
+  generate(req: OllamaGenerateRequest): Promise<string>;
+  cancel(requestId: string): Promise<void>;
+}
+
 export interface AiImportDialogProps {
   /** A document to start with; the dialog then opens in text mode. */
   initial?: AiDocument | undefined;
@@ -20,9 +30,27 @@ export interface AiImportDialogProps {
   pickDocument(): Promise<(AiDocument & { warnings: string[] }) | undefined>;
   onImport(songs: AiReplySong[]): void;
   onCancel(): void;
+  /** Opens the Settings page; without it no settings button is shown. */
+  onOpenSettings?: (() => void) | undefined;
+  localModel?: LocalModel | undefined;
+  readAi?: (() => AiPrefs) | undefined;
 }
 
 type Mode = "text" | "attach";
+type LocalNotice = {
+  /** The prompt the request was made for; the notice is dropped when it changes. */
+  prompt: string;
+} & (
+  | {
+      key:
+        | "localModelNotRunning"
+        | "localModelTimeout"
+        | "localModelInvalidUrl"
+        | "localModelCancelled";
+    }
+  | { key: "localModelNotFound"; vars: { model: string } }
+  | { key: "localModelFailed"; vars: { detail: string } }
+);
 type CopyState = { kind: "copied" | "failed"; prompt: string } | undefined;
 
 const FOCUSABLE =
@@ -34,9 +62,43 @@ const noCopy = (): CopyState => undefined;
 const noResult = (): AiReplyResult | undefined => undefined;
 const noArea = (): HTMLTextAreaElement | null => null;
 const noDoc = (): AiDocument | undefined => undefined;
+const noNotice = (): LocalNotice | undefined => undefined;
+const noRequest = (): { id: string; client: LocalModel } | null => null;
+const noButton = (): HTMLButtonElement | null => null;
+
+const ollamaModel: LocalModel = {
+  generate: (req) => ollamaClient.generate(req),
+  cancel: (requestId) => ollamaClient.cancel(requestId),
+};
 
 function messageOf(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason);
+}
+
+function noticeOf(reason: unknown, model: string, prompt: string): LocalNotice {
+  switch (reason instanceof OllamaFailure ? reason.kind : undefined) {
+    case "unreachable":
+      return { prompt, key: "localModelNotRunning" };
+    case "timeout":
+      return { prompt, key: "localModelTimeout" };
+    case "modelNotFound":
+      return { prompt, key: "localModelNotFound", vars: { model } };
+    case "invalidUrl":
+      return { prompt, key: "localModelInvalidUrl" };
+    case "cancelled":
+      return { prompt, key: "localModelCancelled" };
+    default:
+      return {
+        prompt,
+        key: "localModelFailed",
+        vars: { detail: messageOf(reason) },
+      };
+  }
+}
+
+/** A cancel that fails leaves nothing to report: the reply is ignored anyway. */
+function abort({ id, client }: { id: string; client: LocalModel }): void {
+  void client.cancel(id).catch(() => undefined);
 }
 
 /** Modal with the three steps of the AI conversion: source, prompt to copy, reply to paste. */
@@ -45,6 +107,9 @@ export function AiImportDialog({
   pickDocument,
   onImport,
   onCancel,
+  onOpenSettings,
+  localModel = ollamaModel,
+  readAi = readAiPrefs,
 }: AiImportDialogProps) {
   const t = useT();
   const titleId = useId();
@@ -61,6 +126,32 @@ export function AiImportDialog({
   const [copy, setCopy] = useState(noCopy);
   const [reply, setReply] = useState("");
   const [result, setResult] = useState(noResult);
+  const [ai] = useState(readAi);
+  const [running, setRunning] = useState(false);
+  const [notice, setNotice] = useState(noNotice);
+  /** The request in flight; a response for any other id is ignored. */
+  const request = useRef(noRequest());
+  const runButton = useRef(noButton());
+  const cancelButton = useRef(noButton());
+  const wasRunning = useRef(false);
+
+  // Closing the dialog while a request runs cancels it.
+  useEffect(
+    () => () => {
+      const current = request.current;
+      request.current = null;
+      if (current !== null) abort(current);
+    },
+    [],
+  );
+
+  // The focused button is swapped out on start and end; keep focus in the dialog.
+  useEffect(() => {
+    if (running) cancelButton.current?.focus();
+    else if (wasRunning.current && document.activeElement === document.body)
+      runButton.current?.focus();
+    wasRunning.current = running;
+  }, [running]);
 
   const prompt = useMemo(() => {
     if (mode === "text") {
@@ -115,6 +206,40 @@ export function AiImportDialog({
 
   const parse = () => setResult(parseAiReply(reply));
 
+  const runLocal = async (model: string, text: string) => {
+    if (request.current !== null) return;
+    const id = crypto.randomUUID();
+    request.current = { id, client: localModel };
+    setRunning(true);
+    setNotice(undefined);
+    try {
+      const response = await localModel.generate({
+        requestId: id,
+        baseUrl: ai.baseUrl,
+        model,
+        prompt: text,
+        timeoutSecs: ai.timeoutSecs,
+      });
+      if (request.current?.id !== id) return;
+      setReply(response);
+      setResult(parseAiReply(response));
+    } catch (reason) {
+      if (request.current?.id !== id) return;
+      setNotice(noticeOf(reason, model, text));
+    }
+    request.current = null;
+    setRunning(false);
+  };
+
+  const cancelLocal = (text: string) => {
+    const current = request.current;
+    if (current === null) return;
+    request.current = null;
+    setRunning(false);
+    setNotice({ prompt: text, key: "localModelCancelled" });
+    abort(current);
+  };
+
   /** Enabled controls in tab order: an unchecked radio is skipped, as the browser does. */
   const tabStops = (root: HTMLElement): HTMLElement[] =>
     [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
@@ -143,6 +268,9 @@ export function AiImportDialog({
   const copyStatus =
     copy !== undefined && copy.prompt === prompt ? copy.kind : undefined;
   const songs = result?.songs ?? [];
+  const shown = notice?.prompt === prompt ? notice : undefined;
+  const quiet = shown?.key === "localModelCancelled";
+  const model = ai.model;
 
   return (
     <div className={styles.backdrop} data-ui-chrome>
@@ -161,7 +289,7 @@ export function AiImportDialog({
         </h2>
         <ol className={styles.steps}>
           <li className={styles.step}>
-            <fieldset className={styles.fieldset}>
+            <fieldset className={styles.fieldset} disabled={running}>
               <legend className={styles.heading}>{t("aiStepSource")}</legend>
               <div className={styles.option}>
                 <label className={styles.choice}>
@@ -259,6 +387,72 @@ export function AiImportDialog({
                 </span>
               )}
             </div>
+            {mode === "text" && prompt !== undefined && model !== null ? (
+              <div className={styles.local} aria-busy={running}>
+                <div className={styles.row}>
+                  {running ? (
+                    <button
+                      ref={cancelButton}
+                      type="button"
+                      onClick={() => cancelLocal(prompt)}
+                    >
+                      {t("localModelCancel")}
+                    </button>
+                  ) : (
+                    <button
+                      ref={runButton}
+                      type="button"
+                      disabled={picking}
+                      className={styles.run}
+                      onClick={() => void runLocal(model, prompt)}
+                    >
+                      {t("localModelRun")}
+                    </button>
+                  )}
+                  <span className={styles.hint}>
+                    {t("localModelName", { model })}
+                  </span>
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className={styles.hint}
+                  >
+                    {running
+                      ? t("localModelRunning")
+                      : quiet && t("localModelCancelled")}
+                  </span>
+                </div>
+                {shown !== undefined && shown.key !== "localModelCancelled" && (
+                  <div className={styles.row}>
+                    <p role="alert" className={styles.error}>
+                      {shown.key === "localModelNotFound"
+                        ? t(shown.key, shown.vars)
+                        : shown.key === "localModelFailed"
+                          ? t(shown.key, shown.vars)
+                          : t(shown.key)}
+                    </p>
+                    {shown.key === "localModelNotRunning" &&
+                      onOpenSettings !== undefined && (
+                        <button type="button" onClick={onOpenSettings}>
+                          {t("localModelOpenSettings")}
+                        </button>
+                      )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className={styles.row}>
+                <span className={styles.hint}>{t("localModelSetupHint")}</span>
+                <HintButton label={t("hintAiImport")}>
+                  {t("hintAiImportBody")}
+                </HintButton>
+                {onOpenSettings !== undefined && (
+                  <button type="button" onClick={onOpenSettings}>
+                    {t("localModelSetup")}
+                  </button>
+                )}
+              </div>
+            )}
           </li>
           <li className={styles.step}>
             <span className={styles.heading}>{t("aiStepReply")}</span>

@@ -297,7 +297,7 @@ describe("App bundled fallback", () => {
       "data-ui-chrome",
     );
     expect(screen.getByTestId("song-pane").textContent).toBe(
-      STRINGS.noSongSelected,
+      STRINGS.noSongSelected + STRINGS.emptyNoSongHint,
     );
     expect(listSongs).toHaveBeenCalledTimes(1);
   });
@@ -316,14 +316,17 @@ describe("App bundled fallback", () => {
     );
     expect(getSong).not.toHaveBeenCalled();
     expect(searchSongs).not.toHaveBeenCalled();
-    expect(screen.getAllByRole("navigation")).toHaveLength(1);
+    expect(
+      screen.getAllByRole("navigation", { name: STRINGS.songList }),
+    ).toHaveLength(1);
     expect(screen.queryByTestId("song-index")).toBeNull();
   });
 
-  it("renders no tabs and no tabpanel", async () => {
+  it("renders no library panel and disables the Setlists item", async () => {
     await renderBundled();
-    expect(screen.queryByRole("tabpanel")).toBeNull();
-    expect(screen.queryByTestId("sidebar-tabs")).toBeNull();
+    expect(screen.queryByTestId("sidebar-panel-songs")).toBeNull();
+    expect(screen.queryByTestId("sidebar-panel-setlists")).toBeNull();
+    expect(screen.getByTestId("tab-setlists")).toBeDisabled();
   });
 });
 
@@ -354,30 +357,29 @@ describe("App database mode", () => {
     expect(screen.getByTestId("song-title").textContent).toBe("שיר");
     expect(screen.getByTestId("search-input")).toBeEnabled();
     expect(screen.queryByTestId("search-unavailable")).toBeNull();
-    expect(screen.getAllByRole("navigation")).toHaveLength(1);
-    expect(screen.getByRole("navigation")).toHaveAttribute(
-      "aria-label",
-      STRINGS.songList,
-    );
+    expect(
+      screen.getAllByRole("navigation", { name: STRINGS.songList }),
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole("navigation", { name: STRINGS.songList }),
+    ).toHaveAttribute("aria-label", STRINGS.songList);
     expect(signalUiReady).toHaveBeenCalledTimes(1);
   });
 
-  it("labels the sidebar tabpanel by the selected tab", async () => {
+  it("labels the library panel by the current rail item", async () => {
     await renderDb();
-    const panelOf = (tab: string) => {
-      const selected = screen.getByTestId(tab);
-      const panel = screen.getByRole("tabpanel");
-      expect(selected).toHaveAttribute("aria-controls", panel.id);
-      return panel;
+    const current = (tab: string) => {
+      expect(screen.getByTestId(tab)).toHaveAttribute("aria-current", "page");
     };
-    expect(panelOf("tab-songs")).toHaveAccessibleName(STRINGS.tabSongs);
+    current("tab-songs");
     expect(screen.getByTestId("sidebar-panel-songs")).toBe(
-      screen.getByRole("tabpanel"),
+      screen.getByRole("region", { name: STRINGS.navSongs }),
     );
     fireEvent.click(screen.getByTestId("tab-setlists"));
-    expect(panelOf("tab-setlists")).toHaveAccessibleName(STRINGS.tabSetlists);
+    current("tab-setlists");
+    expect(screen.getByTestId("tab-songs")).not.toHaveAttribute("aria-current");
     expect(screen.getByTestId("sidebar-panel-setlists")).toBe(
-      screen.getByRole("tabpanel"),
+      screen.getByRole("region", { name: STRINGS.navSetlists }),
     );
     expect(screen.queryByTestId("sidebar-panel-songs")).toBeNull();
   });
@@ -599,7 +601,9 @@ describe("App database mode", () => {
       fireEvent.change(input, { target: { value: "boom" } });
       await waitFor(() =>
         expect(
-          within(screen.getByRole("navigation")).getByRole("alert"),
+          within(
+            screen.getByRole("navigation", { name: STRINGS.songList }),
+          ).getByRole("alert"),
         ).toBeInTheDocument(),
       );
       expect(pending().textContent).toBe("");
@@ -652,7 +656,7 @@ describe("App database mode", () => {
       target: { value: "zzz" },
     });
     const empty = await screen.findByTestId("search-empty");
-    expect(empty.textContent).toBe(STRINGS.noResults);
+    expect(empty).toHaveTextContent("No songs match “\u2068zzz\u2069”");
     expect(screen.queryByTestId("song-index")).toBeNull();
   });
 
@@ -664,7 +668,9 @@ describe("App database mode", () => {
     });
     await waitFor(() =>
       expect(
-        within(screen.getByRole("navigation")).getByRole("alert").textContent,
+        within(
+          screen.getByRole("navigation", { name: STRINGS.songList }),
+        ).getByRole("alert").textContent,
       ).toBe(STRINGS.searchFailed),
     );
   });
@@ -1005,8 +1011,8 @@ describe("App setlists (database mode)", () => {
     await screen.findByTestId("song-title");
     expect(listSetlists).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("tab-songs")).toHaveAttribute(
-      "aria-selected",
-      "true",
+      "aria-current",
+      "page",
     );
 
     // Create from the Setlists tab; the new setlist opens in the main pane.
@@ -1096,7 +1102,7 @@ describe("App setlists (database mode)", () => {
 
   it("renders no setlist UI in bundled mode", async () => {
     await renderBundled();
-    expect(screen.queryByTestId("sidebar-tabs")).toBeNull();
+    expect(screen.getByTestId("tab-setlists")).toBeDisabled();
     expect(screen.queryByTestId("song-add-to-setlist")).toBeNull();
     expect(listSetlists).not.toHaveBeenCalled();
   });
@@ -1122,8 +1128,8 @@ describe("App setlists (database mode)", () => {
     await screen.findByTestId("song-title");
     expect(screen.queryByTestId("setlist-editor")).toBeNull();
     expect(screen.getByTestId("tab-songs")).toHaveAttribute(
-      "aria-selected",
-      "true",
+      "aria-current",
+      "page",
     );
     expect(screen.getByTestId("capo-select")).toHaveValue("3");
     expect(screen.getByTestId("transpose-value").textContent).toContain("2");
@@ -1227,8 +1233,8 @@ describe("App setlists (database mode)", () => {
     );
     expect(deleteSetlist).toHaveBeenCalledExactlyOnceWith("sl1");
     expect(screen.getByTestId("tab-setlists")).toHaveAttribute(
-      "aria-selected",
-      "true",
+      "aria-current",
+      "page",
     );
     expect(await screen.findByTestId("setlists-empty")).toBeInTheDocument();
   });

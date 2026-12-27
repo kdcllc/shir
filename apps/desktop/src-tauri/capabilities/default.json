@@ -26,6 +26,10 @@
     "allow-remove-setlist-item",
     "allow-reorder-setlist-items",
     "allow-update-setlist-item",
+    "allow-ollama-check",
+    "allow-ollama-list-models",
+    "allow-ollama-generate",
+    "allow-ollama-cancel",
     "allow-log-webview-error"
   ]
 }

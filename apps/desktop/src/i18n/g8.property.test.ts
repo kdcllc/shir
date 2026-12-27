@@ -50,6 +50,7 @@ describe("g8 plural coverage", () => {
       "diagnosticsCount",
       "importQueued",
       "importSummary",
+      "searchResultsCount",
       "selectedCount",
       "setlistItemCount",
     ]);
@@ -62,6 +63,7 @@ describe("g8 plural coverage", () => {
       "diagnosticsCount",
       "importQueued",
       "importSummary",
+      "searchResultsCount",
       "setlistItemCount",
     ]);
   });

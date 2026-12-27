@@ -204,7 +204,7 @@ one of `NotFound`, `Invalid`, `Storage`, `Migration` or `Unavailable`.
 
 ## Commands and startup
 
-There are 19 Tauri commands. `src/commands/mod.rs` defines five async
+There are 23 Tauri commands. `src/commands/mod.rs` defines five async
 commands: `save_song`, `get_song`, `list_songs`, `delete_song` and
 `search_songs`. They share one `DbState` (`src/commands/state.rs`), a
 `Mutex<Result<Connection, DbError>>`. A sixth command, `log_webview_error`, is
@@ -286,18 +286,29 @@ file that appeared after the free-name check: the temporary file is hard-linked
 to the first free `<name>.docx`, `<name> (2).docx`, `(3)`, ..., falling back to
 rename where hard links are unsupported. The written path is returned.
 
+Four Ollama commands live in `src/commands/ollama.rs`: `ollama_check` (the
+server version), `ollama_list_models` (installed models, sorted by name),
+`ollama_generate` and `ollama_cancel` (aborts the in-flight generate with that
+request id). None uses `DbState`. A base URL must be `http` or `https`, without
+a user name or password, and its host `localhost`, a `*.local` name or a
+loopback, private or link-local address. Redirects are not followed and proxies
+are ignored. Check and list time out after 5 seconds; the generate timeout is
+clamped to 10 to 600 seconds. A failure is an `OllamaError` `{kind, message}`
+whose `kind` is `invalidUrl`, `unreachable`, `timeout`, `modelNotFound`, `http`,
+`badResponse` or `cancelled`.
+
 The database file is `<app_data_dir>/shir.db` (app identifier
 `com.kdcllc.shir`). If it cannot be opened, startup logs one line,
 `shir: database unavailable: <cause>`, and the five storage commands and the ten
 setlist commands return `Unavailable`; `log_webview_error`, `read_text_file`,
-`save_export_docx` and `extract_document` are unaffected because they do not use `DbState`. `open_db_state` writes that line through
+`save_export_docx`, `extract_document` and the four `ollama_*` commands are unaffected because they do not use `DbState`. `open_db_state` writes that line through
 `report_unavailable(&DbState, &mut dyn Write)` (`src/lib.rs`) with stderr; the
 line comes from `DbState::unavailable_line`, which still works after a poisoned
 lock.
 `DbState::open` opens, migrates, then seeds (see Seeding). In
 the commands that use `DbState`, a poisoned lock returns `Storage`.
 
-`build.rs` lists all 19 commands, `collect_commands!` registers them with
+`build.rs` lists all 23 commands, `collect_commands!` registers them with
 `log_webview_error` last, and `capabilities/default.json` grants
 `core:default`, `dialog:allow-open` (the `tauri-plugin-dialog` file picker,
 registered in `src/lib.rs`), `updater:default` and `process:allow-restart` (the
@@ -309,7 +320,9 @@ updater and process plugins behind the About dialog update check),
 `allow-get-setlist`, `allow-create-setlist`, `allow-rename-setlist`,
 `allow-delete-setlist`, `allow-duplicate-setlist`, `allow-add-setlist-items`,
 `allow-remove-setlist-item`, `allow-reorder-setlist-items`,
-`allow-update-setlist-item` and `allow-log-webview-error` to the main window.
+`allow-update-setlist-item`, `allow-ollama-check`, `allow-ollama-list-models`,
+`allow-ollama-generate`, `allow-ollama-cancel` and `allow-log-webview-error` to
+the main window.
 There is no `dialog:allow-save` and no fs plugin: the save dialog is opened from
 Rust.
 
@@ -338,10 +351,15 @@ failed). It also exports ten setlist wrappers (`listSetlists`, `getSetlist`,
 types. It also exports `logWebviewError(message)`, which forwards a webview
 error to the app's stderr and never rejects; the webview error forwarder uses
 it. The desktop app calls `listSongs`, `getSong` and `searchSongs` for the
-sidebar, `saveSong` for the editor and file import, and `deleteSong` for song
+library column, `saveSong` for the editor and file import, and `deleteSong` for song
 deletion: once the delete confirmation dialog is confirmed, `deleteMany`
 (`apps/desktop/src/deleteSongs.ts`) calls it once per song, one after another
 (see [`DESKTOP.md`](DESKTOP.md)).
+
+`apps/desktop/src/ollama.ts` exports `ollamaClient` (`check`, `listModels`,
+`generate`, `cancel`), the only UI access to the Ollama commands. A failure of
+`check`, `listModels` or `generate` throws an `OllamaFailure` whose `kind` is an
+`OllamaErrorKind`.
 
 `apps/desktop/src/files.ts` wraps the generated `readTextFile` command as
 `readTextFile(path)` and the dialog plugin as `pickSongFiles()`. A failure of

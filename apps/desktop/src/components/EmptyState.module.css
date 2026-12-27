@@ -1,0 +1,26 @@
+.empty {
+  padding: 1rem;
+  text-align: center;
+  color: var(--text, CanvasText);
+}
+
+.title {
+  margin-block: 0 0.5rem;
+  font-weight: 600;
+}
+
+.body {
+  margin-block: 0 0.75rem;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.actions button {
+  min-block-size: 44px;
+}

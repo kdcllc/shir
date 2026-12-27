@@ -160,7 +160,7 @@ describe("App delete (database mode)", () => {
     it("places the selection bar above the song list and Delete next to Edit", async () => {
       await renderDb();
       const bar = screen.getByTestId("selection-bar");
-      const nav = screen.getByRole("navigation");
+      const nav = screen.getByRole("navigation", { name: STRINGS.songList });
       expect(
         bar.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
@@ -413,7 +413,7 @@ describe("App delete (database mode)", () => {
       confirmYes();
       await waitFor(() =>
         expect(screen.getByTestId("song-pane").textContent).toBe(
-          STRINGS.noSongSelected,
+          STRINGS.noSongSelected + STRINGS.emptyNoSongHint,
         ),
       );
       expect(deleteSong).toHaveBeenCalledExactlyOnceWith("c");

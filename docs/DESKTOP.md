@@ -7,29 +7,43 @@ and the Hebrew resource is `apps/desktop/src/i18n/he.ts`.
 
 ## Layout
 
-Two panes. The song list (`<nav>`, accessible name `Songs`) sits on the
-inline-start side under the app heading `<h1>`, rendered as
+Three columns: the navigation rail (`NavRail`, `nav-rail`), the library column
+and the song pane. The rail holds Songs (`tab-songs`), Setlists
+(`tab-setlists`, disabled outside database mode), Settings (`nav-settings`) and
+Help (`nav-help`) inside a `<nav>` named `navLabel`; the current item carries
+`aria-current="page"`, and ArrowUp, ArrowDown, `Home` and `End` move focus
+between the enabled items. Its footer holds the About button (`about-open`, an
+`i`) and the language toggle. The library column holds the app heading `<h1>`,
+rendered as
 `{appName} {separator} <bdi lang="he">{appNameHebrew}</bdi>`, which shows as
-`Shir · שיר`. In database mode a Songs / Setlists switch (`SidebarTabs`, whose tabs carry the
-ids `SIDEBAR_TAB_IDS`, the selected tab carrying `aria-controls`) sits under the
-heading, and the selected view's sidebar content sits in a `role="tabpanel"`
-wrapper (`sidebar-panel-songs` / `sidebar-panel-setlists`); the Setlists view shows `SetlistsPanel` in the sidebar and
-`SetlistEditor` in the song pane (§ Setlists view). The song pane is `<main>`. While the editor is open (database
-mode only), it replaces the song view in the song pane (see § Editor and
-import).
+`Shir · שיר`, and the song list (`<nav>`, accessible name `Songs`). In database
+mode the current view's content sits in a `role="region"` wrapper
+(`sidebar-panel-songs` / `sidebar-panel-setlists`) labelled by its rail item
+(`SIDEBAR_TAB_IDS`, `SIDEBAR_PANEL_IDS`); the Setlists view shows
+`SetlistsPanel` in the library column and `SetlistEditor` in the song pane
+(§ Setlists view). The song pane is `<main>`. The Settings and Help views
+(§ Settings; § Help, tour and shortcuts) take the library column and the song
+pane together; the song pane stays mounted but hidden and inert, and leaving a
+dirty editor for either view asks before discarding. While the editor is open
+(database mode only), it replaces the song view in the song pane (see § Editor
+and import).
+
+Below 900px the layout is the rail and one column, showing either the library
+column or the song pane; the pane has a `Back to list` button (`navBack`). A
+`Skip to content` link (`navSkipToContent`), visible when focused, is the first
+element and moves focus to the main content.
 
 - App chrome starts as `lang="en" dir="ltr"` from `apps/desktop/index.html`
   (B8); the interface language is then set at startup from the stored or
   system locale.
-- The sidebar heading row holds the `<h1>` and the language toggle
-  (`locale-toggle`: an `עב` / `EN` button pair in a `role="group"` named
-  `uiLanguage`, the current language `aria-pressed="true"`). The row wraps at
-  the 12rem minimum sidebar width. Clicking the other language switches the
-  interface at once, stores `shir.locale`, and sets `<html lang dir>`
-  (`he` / `rtl`, `en` / `ltr`).
+- The rail footer holds the language toggle (`locale-toggle`: an `עב` / `EN`
+  button pair in a `role="group"` named `uiLanguage`, the current language
+  `aria-pressed="true"`). Clicking the other language switches the interface at
+  once, stores `shir.locale`, and sets `<html lang dir>` (`he` / `rtl`, `en` /
+  `ltr`). Settings > General switches the same language.
 - Mirroring comes only from the document direction plus logical CSS: in Hebrew
-  the sidebar sits on the right of the song pane with its border on the
-  inline-end side. There is no `scaleX(-1)`, no `direction:` override and no
+  the rail is rightmost, and the library column sits on the right of the song
+  pane with its border on the inline-end side. There is no `scaleX(-1)`, no `direction:` override and no
   `:lang()` selector; the Hebrew chrome font stack (`"Noto Sans Hebrew"`,
   `heebo`, then the system stack) is applied by `html[lang="he"]`. Songs keep
   their own direction (`SongView` root and lines, B1–B8), user-text inputs keep
@@ -53,19 +67,24 @@ import).
   checkbox and the row delete button, the delete status, the header delete
   button, the delete dialog, the editor tabs, the song-details form, the chord
   picker, the section controls and the visual editor's row buttons, inputs,
-  hint and footer. The setlist surfaces carry it too: the Songs / Setlists
-  switch, the setlists panel and its rows, the setlist editor's export buttons
+  hint and footer. The setlist surfaces carry it too: the setlists panel and its rows, the setlist editor's export buttons
   and entries, the add-to-setlist and delete-setlist dialogs, the open song's
   Add to setlist, Print, Export PDF and Export Word buttons with their PDF hint,
-  the setlist PDF hint and the app-status line.
-- Colour rule: every colour declaration that uses `color-mix()` or the `Mark`
-  system colour has a fallback declaration of the same property, on the same
-  selector, outside any `@supports` block. The fallback uses only the colours
-  `Canvas`, `CanvasText`, `GrayText`, `Highlight`, `ButtonFace`, `ButtonText`,
-  `currentcolor` or `transparent`, plus non-colour tokens such as widths and
-  `solid`. The newer value is re-declared inside `@supports (color: <value>)`,
-  placed immediately after its base rule. Engines without the feature render
-  the fallback, and the existing cascade order between rules is kept.
+  the setlist PDF hint and the app-status line. So do the navigation rail, the
+  library column, the skip link, the Back button, the Settings and Help views,
+  the guided tour and the shortcut sheet. The print CSS in
+  `App.module.css` also hides the rail, the library column, the skip link and
+  Back, but keeps the grid and the song pane's padding, so the printed pane
+  keeps its screen width. A print started while Settings or Help is shown
+  prints the hidden song pane (the selected song).
+- Colour rule: desktop stylesheets take their colours from the theme tokens of
+  `styles/tokens.css` (§ Appearance). The only CSS system colours allowed are
+  `Canvas` and `CanvasText`; `styles/g15.theme.test.ts` enforces this. Every
+  colour declaration that uses `color-mix()` has a fallback declaration of the
+  same property, on the same selector, outside any `@supports` block. The newer
+  value is re-declared inside `@supports (color: <value>)`, placed after its
+  base rule. Engines without the feature render the fallback, and the existing
+  cascade order between rules is kept.
 
 ## Shell signal
 
@@ -75,7 +94,7 @@ nothing after the first emit attempt.
 
 ## Library
 
-The sidebar lists the songs stored in the database (`listSongs`) as one flat
+The library column lists the songs stored in the database (`listSongs`) as one flat
 list with no group headings, in the persisted sort order (default `title`) with
 the persisted language filter applied (see Library controls below). The `title`
 order uses `Intl.Collator(["he", "en"])` (sensitivity `base`, numeric), ties
@@ -83,7 +102,7 @@ broken by `id`. Selecting a song loads it with `getSong` and parses it with
 `parseSong`.
 
 The bundled library described below is only the read-only fallback, used when
-`listSongs` fails: the sidebar then shows the `searchUnavailable` notice and the
+`listSongs` fails: the library column then shows the `searchUnavailable` notice and the
 search box is disabled.
 
 Bundled sources are loaded at build time with Vite `import.meta.glob(…)`, using
@@ -109,10 +128,10 @@ In database mode, selection starts on the first title-sorted song whose title
 equals the title of the bundled fallback's first song
 (`samples/demo-shir-bilingual.cho`); otherwise on the first title-sorted song. In the
 bundled fallback it starts on the first song of the first non-empty group. When
-the library is empty there is no selection, and the song pane shows only
-`Select a song` (`noSongSelected`).
+the library is empty there is no selection, and the song pane shows
+`Select a song` (`noSongSelected`) with `emptyNoSongHint`.
 
-Loading state (before database mode): while `listSongs` is pending, the sidebar
+Loading state (before database mode): while `listSongs` is pending, the library column
 shows `loadingLibrary` and the pane shows `noSongSelected`.
 
 Library controls (database mode only, `LibraryControls`, `data-ui-chrome`): a
@@ -129,7 +148,12 @@ The library list is `filterSummaries(sortSummaries(summaries, sort), language)`,
 re-derived after a save, import or delete. Search results are filtered by
 language only (`filterHits`) and keep relevance order; the sort never reorders
 them. When the unfiltered list or hit list is non-empty but the filtered one is
-empty, the sidebar shows `filter-empty` (`noFilterMatches`) instead of the list.
+empty, the library column shows `filter-empty` (`noFilterMatches` and
+`emptyFilterHint`) instead of the list.
+A polite live line under the controls shows the number of listed songs
+(`searchResultsCount`, `1 song` / `N songs`) once the list has settled, and is
+empty while a query is pending. `?` hint buttons (`HintButton`) sit next to the
+search box (`hintSearch`) and next to the language filter (`hintFilters`).
 Each `SongIndex` row shows, after title and artist, the key (`song-row-key`,
 `dir="ltr"`) when non-empty and a language badge (`song-language`, text
 `badgeHebrew` / `badgeEnglish` / `badgeMixed`, `title` and accessible name
@@ -138,7 +162,13 @@ listed (filtered) rows. The bundled fallback has no controls.
 
 Database-mode states:
 
-- An empty database list shows `libraryEmpty`.
+- An empty database list shows `libraryEmpty` with `emptyLibraryHint` and the
+  New song and Open files actions.
+- A search with no hits shows `emptySearchTitle` (naming the query) with a
+  Clear search action.
+- The search box placeholder is `searchLabel`, the separator and
+  `searchShortcutHint` (`Press / or Ctrl+K`); while it holds text, a clear
+  button (`emptyClearSearch`) empties it and keeps focus in the box.
 - Once the search for a non-blank (trimmed) query completes, the results list
   (`search-results`), `search-empty` or the `searchFailed` alert replaces the
   library. During the debounce and the first in-flight request the library stays
@@ -263,12 +293,12 @@ Selecting another song applies the same reset. The rendered song is
 
 ## Setlists view
 
-Database mode only. The `SidebarTabs` switch chooses between the Songs view
-(search, library controls and song list) and the Setlists view. In the Setlists
-view the sidebar shows `SetlistsPanel` inside the `sidebar-panel-setlists`
-`role="tabpanel"` wrapper, which is labelled by the Setlists tab (the tabs carry
-`SIDEBAR_TAB_IDS` ids and the selected tab carries `aria-controls`). With no
-open setlist the song pane shows `noSetlistSelected`. Opening a setlist shows
+Database mode only. The nav rail's Songs and Setlists items choose between the
+Songs view (search, library controls and song list) and the Setlists view. In
+the Setlists view the library column shows `SetlistsPanel` inside the
+`sidebar-panel-setlists` `role="region"` wrapper, which is labelled by the
+Setlists rail item. With no open setlist the song pane shows `noSetlistSelected`
+with `emptyNoSetlistHint`. Opening a setlist shows
 `SetlistEditor` in the song pane, with the `pdfHint` text (`setlist-pdf-hint`)
 above it (§ Components, Setlists). `App` owns the state and runs one setlist call or export
 at a time; a failed setlist call leaves the state as it was and shows an
@@ -300,7 +330,9 @@ chord-core (`buildExportDocument`, `buildExportSong`, `directionalCells`;
 `packages/chord-core/src/export.ts`). The open song exports at its current
 transpose and capo, without a cover page, under the song's title. A failure
 shows the `exportSongFailed` alert in `app-notice`; a failed setlist export
-shows `exportFailed`.
+shows `exportFailed`. A print started while Settings or Help is shown prints the
+selected song, and the on-screen song pane prints at its screen width
+(§ Layout).
 
 - Print and Export PDF (`apps/desktop/src/export/printExport.ts`): both open
   the webview's print dialog; Export PDF additionally sets `document.title` to
@@ -359,12 +391,13 @@ shows `exportFailed`.
 Each component lives at `apps/desktop/src/components/<Name>.tsx`.
 
 - `SearchBox`: an `<input type="search" dir="auto">` carrying `data-ui-chrome`.
-  Esc clears it, and it is disabled in the bundled fallback.
+  Esc and its clear button empty it, and it is disabled in the bundled
+  fallback.
 - `LibraryControls`: the sort `<select>` and language radio group described in
   § Library (`apps/desktop/src/components/LibraryControls.tsx`).
 - `LocaleToggle`: the interface-language toggle of § Layout
   (`apps/desktop/src/components/LocaleToggle.tsx`), which reads the current
-  language and switches it through `useLocale`.
+  language and switches it through `useLocale`. It sits in the rail footer.
 - `SongIndex` (`variant: "library" | "results"`): renders the `song-index`
   (library) or `search-results` (results) list. Each row shows the title and,
   when present, the artist and the snippet (search hits only), each with
@@ -414,7 +447,17 @@ Each component lives at `apps/desktop/src/components/<Name>.tsx`.
 - `Editor` and `ConfirmDiscard`: see § Editor and import.
 - `AiImportDialog`: the Import with AI dialog (§ Import with AI). It is
   controlled by `App`, which supplies `pickDocument` and `onImport` and so owns
-  every IPC call; the dialog keeps only its own form state.
+  every document IPC call; the dialog keeps its own form state and runs the
+  local model itself through `localModel` (default: `ollamaClient`), reading the
+  stored settings with `readAi` (default: `readAiPrefs`). `onOpenSettings`
+  closes the dialog and opens Settings at the AI section.
+- `NavRail`: the navigation rail of § Layout.
+- `SettingsView` and `OllamaSettings`: see § Settings.
+- `HelpView`, `GuidedTour` and `ShortcutSheet`: see § Help, tour and shortcuts.
+- `EmptyState`: a `role="status"` block with a title, an optional body and
+  optional action buttons, used for empty lists and panes.
+- `HintButton`: a `?` button (`hintGlyph`) that toggles a small non-modal
+  popover; Escape or an outside click closes it.
 - `MetaForm`, `VisualEditor`, `ChordPicker` and `SectionControls`: the parts of
   the editor's Visual tab; see § Editor and import.
 - `useDraft(value, commit)` (`apps/desktop/src/components/useDraft.ts`): the
@@ -485,7 +528,23 @@ Editor { initialText: string; baseline?: string; seed?: ImportSeed;
   onCancel(): void; onDirtyChange?(dirty: boolean): void }
 AiImportDialog { initial?: AiDocument;
   pickDocument(): Promise<(AiDocument & { warnings: string[] }) | undefined>;
-  onImport(songs: AiReplySong[]): void; onCancel(): void }
+  onImport(songs: AiReplySong[]): void; onCancel(): void;
+  onOpenSettings?: (() => void) | undefined;
+  localModel?: LocalModel | undefined;
+  readAi?: (() => AiPrefs) | undefined }
+NavRail { current: "songs" | "setlists" | "settings" | "help";
+  onNavigate(view: NavView): void; footer?: ReactNode;
+  setlistsEnabled: boolean }
+SettingsView { updates: Updates; onOpenAbout(): void; diagramsDefault: boolean;
+  onDiagramsDefaultChange(v: boolean): void; ollama: OllamaClient }
+OllamaSettings { client: OllamaClient }
+HelpView { onStartTour(): void; initialTopic?: string }
+GuidedTour { open: boolean; onClose(done: boolean): void }
+ShortcutSheet { onClose(): void }
+EmptyState { title: string; body?: string;
+  actions?: { label: string; onClick(): void; testId?: string }[];
+  testId?: string }
+HintButton { label: string; children: ReactNode; testId?: string }
 ConfirmDiscard { onKeep(): void; onDiscard(): void }
 MetaFormValues { readonly [Name in EditMetaName]: string }
 MetaForm { values: MetaFormValues;
@@ -512,15 +571,7 @@ Controlled components in `apps/desktop/src/components/`; the owner (`App`) holds
 every state and calls storage. None of them calls storage or IPC, and every
 control carries `data-ui-chrome`.
 
-- `SidebarTabs`: the `sidebar-tabs` `role="tablist"` with a Songs and a Setlists
-  tab (`tab-songs`, `tab-setlists`). The tabs have the ids `SIDEBAR_TAB_IDS` and
-  the selected tab has `aria-controls` set to the id from `SIDEBAR_PANEL_IDS`
-  of its panel. `App` renders that panel as a `role="tabpanel"` wrapper
-  (`aria-labelledby` the tab, `display: contents` so the sidebar layout does
-  not change). Arrow keys select the visually next or
-  previous tab (`dir="rtl"` swaps them; no wrap), `Home` and `End` jump to the
-  ends.
-- `SetlistsPanel`: the sidebar list of setlists. Each row (keyed by setlist id)
+- `SetlistsPanel`: the library column's list of setlists. Each row (keyed by setlist id)
   shows the name in a `<bdi>` and the `setlistItemCount` text, with Rename
   (inline input, Enter commits the trimmed name, Escape cancels, an empty or
   over-200-character name is rejected), Duplicate and Delete. Delete opens
@@ -554,8 +605,6 @@ control carries `data-ui-chrome`.
   that its songs are not deleted; focus behaves like `ConfirmDelete`.
 
 ```ts
-SidebarTabs { view: "songs" | "setlists"; onChange(view: "songs" | "setlists"): void }
-  // tab ids SIDEBAR_TAB_IDS; the selected tab has aria-controls = SIDEBAR_PANEL_IDS[view]
 SetlistsPanel { setlists: readonly SetlistSummary[]; selectedId: string | null;
   busy: boolean; onSelect(id: string): void; onCreate(name: string): Promise<boolean>;
   onRename(id: string, name: string): Promise<boolean>; onDuplicate(id: string): void;
@@ -580,7 +629,7 @@ when another call is running, the call fails or no setlist is open.
 
 ## Editor and import
 
-Database mode only. The sidebar has `New song` (`new-song`), which opens an
+Database mode only. The library column has `New song` (`new-song`), which opens an
 empty editor, `Open files…` (`open-files`), which imports files, and
 `Import with AI` (`ai-import`, § Import with AI). The
 `Edit` button (`edit-song`) next to the song header opens the selected song.
@@ -798,7 +847,7 @@ extension>}` unless the text already has a `{title` or `{t:` directive.
 - One file's failure never stops the others; each failure is an
   `import-failed` alert with the file name and message. A failure of the dialog
   itself shows the `app-notice` alert (`importPickFailed`).
-- The sidebar report (`import-report`) shows the `importSummary` template
+- The library column's report (`import-report`) shows the `importSummary` template
   (`Imported 2 of 3 files`, `Imported 1 of 1 file`), counting saved files, and
   the `importQueued` template (`1 file needs review`, otherwise
   `N files need review`) when files are queued. Converted `.txt`
@@ -807,11 +856,13 @@ extension>}` unless the text already has a `{title` or `{t:` directive.
 ## Import with AI
 
 Database mode only. `Import with AI` (`ai-import`, `data-ui-chrome`) sits after
-`Open files…` in the sidebar and is disabled while a file import runs. It
+`Open files…` in the library column and is disabled while a file import runs. It
 opens `AiImportDialog` (`ai-import-dialog`, a modal `role="dialog"`; Esc and
-`Cancel` (`ai-cancel`) close it). Shir makes no network call: the dialog builds
-a prompt with chord-core `buildAiPrompt`, the user copies it into any chat AI
-and pastes the reply back, and `parseAiReply` splits the reply into songs.
+`Cancel` (`ai-cancel`) close it). The dialog builds a prompt with chord-core
+`buildAiPrompt`, and `parseAiReply` splits the reply into songs. On the
+copy/paste path the user copies the prompt into any chat AI and pastes the reply
+back, and Shir sends nothing. The optional local-model path (below) sends the
+prompt to the Ollama server set in Settings.
 The dialog has three steps:
 
 - `Source`: two radio buttons. `I'll attach the file to the AI chat (images,
@@ -839,6 +890,17 @@ first, then the prompt appears here.`. In attach mode the prompt asks for the
   cannot be written, the prompt is selected and `ai-copy-failed` shows `Could
 not copy automatically. The prompt is selected: press Ctrl+C.`. The status
   shown belongs to the current prompt only.
+- `Local model`: in text mode, with a prompt and a model set in Settings, the
+  `Prompt` step also offers `Run with local model` (`localModelRun`) and names
+  the model. While it runs it shows `Running…` and a `Stop` button
+  (`localModelCancel`), separate from the dialog's `Cancel`, and the source
+  choices are disabled; closing the dialog cancels the request. The reply fills
+  the reply field and is read at once, like a pasted reply read with
+  `Read songs`. Errors are localized (not running, timeout, model not found,
+  invalid address, or the failure detail); when the server is not running an
+  `Open Settings` button appears. After `Stop` the status shows `Cancelled.`.
+  Otherwise (attach mode, no prompt yet or no model) the step shows
+  `localModelSetupHint`, a hint button and `Set up a local model in Settings`.
 - `Reply`: a text area (`ai-reply`, `dir="auto"`, label `Paste the AI reply
 here`). `Read songs` (`ai-parse`) is disabled while the reply is blank. It
   lists the songs found (`ai-songs`, one `ai-song` per song): the title, or
@@ -853,7 +915,7 @@ the user clicks `Save` on a song, which moves on to the next one. A queued
 song's name is `<source> · <title>`: the source is the document name the dialog
 was opened with, else `AI`, and the title is the song's title, else `Song N`.
 The songs are ChordPro as the AI wrote it, with no RTL-chords flag. Starting
-the review from the sidebar abandons the open editor and the rest of its queue
+the review from the library column abandons the open editor and the rest of its queue
 after the usual discard confirmation (§ Editor and import).
 
 Convert with AI: while a converted document is under review, `Convert with AI
@@ -923,6 +985,75 @@ Coordinates have two meanings:
   within that line (the `i + 1, j + 1` arguments in
   `packages/chord-core/src/transpose.ts`).
 
+## Settings
+
+The Settings view (`settings-view`, `SettingsView`) has a section list and five
+sections:
+
+- General (`settings-general`): language (Hebrew or English) and theme (System,
+  Light or Dark).
+- Display (`settings-display`): font size (90, 100, 115 or 130 percent) and
+  whether chord diagrams are shown by default (the `shir.diagrams` strip state).
+- AI (`settings-ai`, `OllamaSettings`): the local model, below.
+- Updates (`settings-updates`): see § About and updates.
+- About (`settings-about`): the app name, the version, a privacy note
+  (`settingsAiPrivacy`) and `Open About`.
+
+Theme and font size are stored in `shir.settings` (`settingsPrefs.ts`) and apply
+at once.
+
+The AI settings are stored in `shir.ai` (`aiPrefs.ts`):
+
+- Server URL, default `http://localhost:11434`. Only loopback, private and
+  link-local addresses, `localhost` and `*.local` names are accepted, over
+  `http` or `https`, without a user name or password.
+- `Test connection`, which shows the server version and reloads the models.
+- A model list with `Refresh models`. The list also loads when the section
+  opens, and a stored model that the server does not list stays selected.
+- A request timeout of 10 to 600 seconds, default 120.
+
+A status region reports: connected, checking, not running, timeout, invalid
+address, connection failed, no models installed and selected model not
+installed.
+
+## Help, tour and shortcuts
+
+The Help view (`help-view`, `HelpView`) lists bilingual topics
+(`help/topics.ts`) with a search box (`help-search`) and shows the selected one
+(`help-article`). The search (`help/search.ts`) covers titles, keywords and body
+text in the current interface language and ignores niqqud. `Start tour`
+(`help-start-tour`) switches to Songs and replays the tour.
+
+The guided tour (`GuidedTour`) has five steps: the nav rail, search, the library
+filters, the song pane and Settings. It opens once, after the library has loaded
+and with no dialog open. `Done`, `Skip` or Escape closes it and stores
+`{"tourDone":true}` in `shir.help` (`helpPrefs.ts`). It does not open by itself
+under browser automation (`navigator.webdriver`) or when
+`window.__SHIR_NO_TOUR__` is `true`.
+
+Keyboard shortcuts (`shortcuts.ts`, `useShortcuts.ts`):
+
+| Keys          | Action                     |
+| ------------- | -------------------------- |
+| `/`, Ctrl/⌘+K | Focus the search box       |
+| `?`           | Open the shortcut sheet    |
+| Ctrl/⌘+,      | Open Settings              |
+| F1            | Open Help                  |
+| Alt+1 / Alt+2 | Switch to Songs / Setlists |
+| Escape        | Close the open dialog      |
+
+The app-wide shortcuts are silent while a modal dialog is open, and `/` and `?`
+are left to text fields. `/`, `?` and Ctrl/⌘+, also work by physical key under a
+Hebrew layout. A shortcut that switches view moves focus into that view. The
+sheet (`shortcut-sheet`, `ShortcutSheet`) lists these shortcuts.
+
+## Appearance
+
+The theme preference is light, dark or system, with colours from the CSS tokens
+of `styles/tokens.css`. `appearance.ts` sets `data-theme` and `--app-font-scale`
+on `<html>`; `main.tsx` applies the stored values before the first render. Print
+is forced black on white in every theme.
+
 ## Test ids
 
 | Test id                         | Element                    | Meaning                                                                        |
@@ -945,25 +1076,25 @@ Coordinates have two meanings:
 | `song-diagrams`                 | strip container            | The shown chord-diagram strip; absent when hidden or the song has no chords    |
 | `diagnostic-item`               | list item                  | One per diagnostic                                                             |
 | `song-pane`                     | `<main>`                   | The song pane                                                                  |
-| `locale-toggle`                 | `<div role="group">`       | The interface-language toggle in the sidebar heading row                       |
+| `locale-toggle`                 | `<div role="group">`       | The interface-language toggle in the nav rail footer                           |
 | `locale-he`                     | `<button>`                 | Switch to Hebrew; `aria-pressed="true"` when Hebrew is current                 |
 | `locale-en`                     | `<button>`                 | Switch to English; `aria-pressed="true"` when English is current               |
-| `search-input`                  | `<input type="search">`    | The sidebar search box (disabled in bundled mode)                              |
+| `search-input`                  | `<input type="search">`    | The library column search box (disabled in bundled mode)                       |
 | `search-empty`                  | `<p>`                      | Shown when a search has zero hits                                              |
 | `search-unavailable`            | `<p>`                      | Notice shown in bundled mode: search is unavailable                            |
 | `song-snippet`                  | `<span>`                   | Lyric line of a search hit, rendered as text, only when non-null               |
 | `song-index`                    | `<ul>`                     | The `SongIndex` list of the listed (sorted, filtered) DB songs                 |
 | `search-results`                | `<ul>`                     | The `SongIndex` list holding the ranked search hits                            |
 | `search-pending`                | `<p role="status">`        | Live region: `Searching…` while a query is pending, else empty                 |
-| `new-song`                      | `<button>`                 | Sidebar: opens an empty editor (database mode only)                            |
-| `open-files`                    | `<button>`                 | Sidebar: picks song files and imports them (database mode only)                |
-| `import-report`                 | `<section>`                | Sidebar summary of the last file import                                        |
+| `new-song`                      | `<button>`                 | Library column: opens an empty editor (database mode only)                     |
+| `open-files`                    | `<button>`                 | Library column: picks song files and imports them (database mode only)         |
+| `import-report`                 | `<section>`                | Library column summary of the last file import                                 |
 | `import-summary`                | `<p role="status">`        | `Imported N of M files` (saved files only)                                     |
 | `import-queued`                 | `<p role="status">`        | `N files need review`, only when files are queued                              |
 | `import-converted`              | `<div>`                    | File names of converted `.txt` files that were saved at once                   |
 | `import-skipped`                | `<div>`                    | File names of queued files skipped without saving                              |
 | `import-failed`                 | `<p role="alert">`         | One per failed file: file name and error message                               |
-| `app-notice`                    | `<p role="alert">`         | Sidebar error: file dialog, edit load, list refresh or delete failure          |
+| `app-notice`                    | `<p role="alert">`         | Library column error: file dialog, edit load, list refresh or delete failure   |
 | `edit-song`                     | `<button>`                 | Next to the song header: opens the selected song in the editor                 |
 | `editor`                        | `<section>`                | The editor pane (replaces the song view while editing)                         |
 | `reviewing-file`                | `<p>`                      | Name of the queued file under review, only for queued files                    |
@@ -985,9 +1116,9 @@ Coordinates have two meanings:
 | `delete-song`                   | `<button>`                 | Next to the song header: deletes the selected song after confirmation          |
 | `song-delete`                   | `<button>`                 | Per song row: deletes that song after confirmation                             |
 | `song-check`                    | `<input type="checkbox">`  | Per song row in select mode: selects the song                                  |
-| `selection-bar`                 | `<div>`                    | Sidebar bar holding the select-mode controls                                   |
+| `selection-bar`                 | `<div>`                    | Library column bar holding the select-mode controls                            |
 | `select-songs`                  | `<button>`                 | Enters select mode                                                             |
-| `library-sort`                  | `<select>`                 | Sidebar: sort order (title, artist, recently updated)                          |
+| `library-sort`                  | `<select>`                 | Library column: sort order (title, artist, recently updated)                   |
 | `library-filter-all`            | `<button role="radio">`    | Language filter: all songs                                                     |
 | `library-filter-he`             | `<button role="radio">`    | Language filter: Hebrew songs                                                  |
 | `library-filter-en`             | `<button role="radio">`    | Language filter: English songs                                                 |
@@ -1085,15 +1216,14 @@ Coordinates have two meanings:
 | `setlist-print`                 | `<button>`                 | Prints the setlist                                                             |
 | `setlist-rename`                | `<button>`                 | Starts renaming the setlist                                                    |
 | `setlist-rename-input`          | `<input>`                  | Inline rename field (Enter commits, Escape cancels)                            |
-| `setlist-row`                   | `<li>`                     | One per setlist in the sidebar                                                 |
+| `setlist-row`                   | `<li>`                     | One per setlist in the library column                                          |
 | `setlist-select`                | `<button>`                 | Selects the setlist; `aria-current="true"` on the selected one                 |
 | `setlists-empty`                | `<p>`                      | Empty state of the setlists panel                                              |
-| `setlists-panel`                | `<div>`                    | The sidebar setlists panel                                                     |
-| `sidebar-panel-setlists`        | `<div role="tabpanel">`    | The Setlists sidebar content; labelled by the Setlists tab                     |
-| `sidebar-panel-songs`           | `<div role="tabpanel">`    | The Songs sidebar content; labelled by the Songs tab                           |
-| `sidebar-tabs`                  | `<div role="tablist">`     | The Songs / Setlists switch                                                    |
-| `tab-setlists`                  | `<button role="tab">`      | The Setlists tab; when selected, `aria-controls` is its panel id               |
-| `tab-songs`                     | `<button role="tab">`      | The Songs tab; when selected, `aria-controls` is its panel id                  |
+| `setlists-panel`                | `<div>`                    | The library column's setlists panel                                            |
+| `sidebar-panel-setlists`        | `<div role="region">`      | The Setlists library panel; labelled by the Setlists rail item                 |
+| `sidebar-panel-songs`           | `<div role="region">`      | The Songs library panel; labelled by the Songs rail item                       |
+| `tab-setlists`                  | `<button>`                 | Setlists rail item; `aria-current="page"` when current                         |
+| `tab-songs`                     | `<button>`                 | Songs rail item; `aria-current="page"` when current                            |
 | `ai-import`                     | `<button>`                 | Opens the Import with AI dialog                                                |
 | `ai-import-dialog`              | `<div role="dialog">`      | The Import with AI dialog                                                      |
 | `ai-source-document`            | `<input type="radio">`     | Source: extract the text from a document                                       |
@@ -1117,7 +1247,7 @@ Coordinates have two meanings:
 | `ai-cancel`                     | `<button>`                 | Closes the dialog                                                              |
 | `editor-convert-ai`             | `<button>`                 | Opens Import with AI with the document under review                            |
 | `editor-notes`                  | `<ul>`                     | Notes on the document under review                                             |
-| `about-open`                    | `<button>`                 | Sidebar heading button; opens the About dialog                                 |
+| `about-open`                    | `<button>`                 | Nav rail footer button; opens the About dialog                                 |
 | `about-dialog`                  | dialog container           | The About dialog (`role="dialog"`)                                             |
 | `about-version`                 | `<p>`                      | The version line                                                               |
 | `about-status`                  | `<p>`                      | Update status line (polite live region)                                        |
@@ -1128,6 +1258,26 @@ Coordinates have two meanings:
 | `update-banner`                 | banner `role="status"`     | Startup check found an update                                                  |
 | `update-banner-view`            | `<button>`                 | Opens the About dialog                                                         |
 | `update-banner-dismiss`         | `<button>`                 | Hides the banner for the session                                               |
+| `nav-rail`                      | `<div>`                    | Container of the navigation rail                                               |
+| `nav-settings`                  | `<button>`                 | Rail button: Settings view                                                     |
+| `nav-help`                      | `<button>`                 | Rail button: Help view                                                         |
+| `settings-view`                 | `<div>`                    | The Settings view                                                              |
+| `settings-general`              | `<section>`                | Settings: General                                                              |
+| `settings-display`              | `<section>`                | Settings: Display                                                              |
+| `settings-ai`                   | `<section>`                | Settings: AI                                                                   |
+| `settings-updates`              | `<section>`                | Settings: Updates                                                              |
+| `settings-about`                | `<section>`                | Settings: About                                                                |
+| `help-view`                     | `<div>`                    | The Help view                                                                  |
+| `help-search`                   | `<input type="search">`    | Help search box                                                                |
+| `help-topic`                    | `<button>`                 | One per help topic                                                             |
+| `help-article`                  | `<article>`                | The selected help topic                                                        |
+| `help-start-tour`               | `<button>`                 | Starts the guided tour                                                         |
+| `tour`                          | `<div role="dialog">`      | The guided-tour coach mark                                                     |
+| `tour-next`                     | `<button>`                 | Next tour step; Done on the last                                               |
+| `tour-back`                     | `<button>`                 | Previous tour step                                                             |
+| `tour-skip`                     | `<button>`                 | Skips the tour                                                                 |
+| `shortcut-sheet`                | `<div role="dialog">`      | The keyboard-shortcut sheet                                                    |
+| `shortcut-close`                | `<button>`                 | Closes the shortcut sheet                                                      |
 
 ## Strings
 
@@ -1375,7 +1525,7 @@ current language each time the dialog opens.
 | `aboutOpen` | `About Shir` |
 | `aboutTitle` | `About Shir` |
 | `aboutDescription` | `Hebrew and English guitar chord sheets, offline.` |
-| `aboutPrivacy` | `Shir works offline. Its only network request is the update check, which you can turn off below.` |
+| `aboutPrivacy` | `Shir works offline. It connects to the internet only to check for updates, which you can turn off below. Only when you use a local model does it also talk to the Ollama server address you set in Settings.` |
 | `aboutVersionUnknown` | `Version unknown` |
 | `updatesCheck` | `Check for updates` |
 | `updatesChecking` | `Checking for updates…` |
@@ -1389,6 +1539,102 @@ current language each time the dialog opens.
 | `aboutClose` | `Close` |
 | `updateBannerView` | `View` |
 | `updateBannerDismiss` | `Dismiss` |
+| `navLabel` | `Main navigation` |
+| `navSongs` | `Songs` |
+| `navSetlists` | `Setlists` |
+| `navSettings` | `Settings` |
+| `navHelp` | `Help` |
+| `navBack` | `Back to list` |
+| `navSkipToContent` | `Skip to content` |
+| `navLibraryActions` | `Song actions` |
+| `settingsTitle` | `Settings` |
+| `settingsSections` | `Settings sections` |
+| `settingsGeneral` | `General` |
+| `settingsDisplay` | `Display` |
+| `settingsAi` | `AI` |
+| `settingsUpdates` | `Updates` |
+| `settingsAbout` | `About` |
+| `settingsLanguage` | `Language` |
+| `settingsTheme` | `Theme` |
+| `settingsThemeSystem` | `System` |
+| `settingsThemeLight` | `Light` |
+| `settingsThemeDark` | `Dark` |
+| `settingsFontSize` | `Font size` |
+| `settingsFontSmall` | `Small (90%)` |
+| `settingsFontDefault` | `Default (100%)` |
+| `settingsFontLarge` | `Large (115%)` |
+| `settingsFontLarger` | `Extra large (130%)` |
+| `settingsDiagramsDefault` | `Show chord diagrams by default` |
+| `settingsOllamaUrl` | `Ollama server URL` |
+| `settingsOllamaUrlHelp` | `Default: http://localhost:11434. Only addresses on this computer or your local network are allowed.` |
+| `settingsModel` | `Model` |
+| `settingsModelNone` | `No model selected` |
+| `settingsRefreshModels` | `Refresh models` |
+| `settingsTestConnection` | `Test connection` |
+| `settingsChecking` | `Checking connection…` |
+| `settingsNotRunning` | `Ollama is not running at this address.` |
+| `settingsTimeout` | `The server did not answer in time.` |
+| `settingsInvalidUrl` | `Invalid address. Use a local http or https URL.` |
+| `settingsConnectionFailed` | `The connection failed.` |
+| `settingsNoModels` | `No models installed. Run: ollama pull llama3.2` |
+| `settingsRequestTimeout` | `Request timeout (seconds)` |
+| `settingsCheckNow` | `Check now` |
+| `settingsOpenAbout` | `Open About` |
+| `settingsAiPrivacy` | `AI runs only against the local server you configure.` |
+| `localModelRun` | `Run with local model` |
+| `localModelRunning` | `Running…` |
+| `localModelCancel` | `Stop` |
+| `localModelSetupHint` | `You can also run the prompt with a model on your computer.` |
+| `localModelSetup` | `Set up a local model in Settings` |
+| `localModelOpenSettings` | `Open Settings` |
+| `localModelNotRunning` | `Ollama is not running. Start it and try again.` |
+| `localModelTimeout` | `The model did not answer in time. Raise the request timeout in Settings.` |
+| `localModelInvalidUrl` | `The Ollama address is not valid. Check it in Settings.` |
+| `localModelCancelled` | `Cancelled.` |
+| `helpTitle` | `Help` |
+| `helpSearchLabel` | `Search help` |
+| `helpSearchPlaceholder` | `Search help topics` |
+| `helpNoResults` | `No help topics match` |
+| `helpTopics` | `Help topics` |
+| `helpStartTour` | `Start tour` |
+| `helpReplayTour` | `Replay tour` |
+| `tourNavTitle` | `Move around Shir` |
+| `tourNavBody` | `Switch between songs, setlists, settings and help here.` |
+| `tourSearchTitle` | `Find a song` |
+| `tourSearchBody` | `Search by title, artist or lyrics. Press / to jump here.` |
+| `tourFiltersTitle` | `Filter the library` |
+| `tourFiltersBody` | `Show only Hebrew, English or mixed songs, and choose the sort order.` |
+| `tourPaneTitle` | `Read and play` |
+| `tourPaneBody` | `The chord sheet opens here. Transpose or set a capo above it.` |
+| `tourSettingsTitle` | `Settings and help` |
+| `tourSettingsBody` | `Change the theme and font size in Settings. Help can replay this tour.` |
+| `tourNext` | `Next` |
+| `tourBack` | `Back` |
+| `tourSkip` | `Skip` |
+| `tourDone` | `Done` |
+| `shortcutTitle` | `Keyboard shortcuts` |
+| `shortcutClose` | `Close` |
+| `shortcutFocusSearch` | `Search songs` |
+| `shortcutOpenSheet` | `Show keyboard shortcuts` |
+| `shortcutOpenSettings` | `Open Settings` |
+| `shortcutOpenHelp` | `Open Help` |
+| `shortcutGoSongs` | `Go to Songs` |
+| `shortcutGoSetlists` | `Go to Setlists` |
+| `shortcutCloseDialog` | `Close dialog` |
+| `hintGlyph` | `?` |
+| `hintSearch` | `Help: search syntax` |
+| `hintSearchBody` | `Search matches title, artist and lyrics. Hebrew vowel marks are ignored.` |
+| `hintFilters` | `Help: library filters` |
+| `hintFiltersBody` | `Filters show songs by lyric language. Choose All to see every song.` |
+| `hintAiImport` | `Help: AI import` |
+| `hintAiImportBody` | `Copy the prompt to a chat AI and paste the reply back, or run it with a local model.` |
+| `hintOllamaUrl` | `Help: Ollama URL` |
+| `emptyClearSearch` | `Clear search` |
+| `emptyFilterHint` | `Choose All to see every song.` |
+| `emptyLibraryHint` | `Create a song or open files to get started.` |
+| `emptyNoSongHint` | `Press / to search your songs.` |
+| `emptyNoSetlistHint` | `Select a setlist from the list, or create one.` |
+| `searchShortcutHint` | `Press / or Ctrl+K` |
 
 ## Chord diagrams
 
@@ -1418,9 +1664,10 @@ the strip follows the document direction. Word export is unchanged.
 
 ## About and updates
 
-A button (`about-open`) in the sidebar heading row opens the About dialog
+A button (`about-open`) in the nav rail footer opens the About dialog
 (`AboutDialog`): app name, version (from the app plugin; `aboutVersionUnknown`
-when it fails), the privacy line, a polite status line, `about-check`,
+when it fails), the privacy line (`aboutPrivacy`, which covers the update check
+and the local Ollama server), a polite status line, `about-check`,
 `about-install` (only when an update is available), the `about-auto-check`
 checkbox and `about-close`. Escape closes it and focus returns to the button.
 
@@ -1437,7 +1684,9 @@ web harness (`apps/desktop/web/stub.ts`) sets it. The check is silent: an error
 returns to idle and is logged through the webview error log. When it finds an
 update, a dismissible banner (`update-banner`) offers `update-banner-view`, which
 opens the dialog. The checkbox state is stored as `{"autoCheck":true|false}` in
-`shir.updates` (`updatePrefs.ts`).
+`shir.updates` (`updatePrefs.ts`). Settings > Updates has the same checkbox,
+`Check now`, `Install and restart` when an update is available, and a status
+line.
 
 The updater plugin is registered only when `SHIR_NO_UPDATE_CHECK` is not `1`
 and `SHIR_SMOKE` is not `1` (`updater_enabled` in `lib.rs`), so end-to-end runs
@@ -1449,5 +1698,5 @@ check; Rust never checks.
 - TanStack Router and Zustand.
 - Persistence of the last open song and of the transpose and capo view
   settings (only the library sort and filter, `shir.library`, the chord-diagram strip
-  state, `shir.diagrams`, the startup update check, `shir.updates`, and the interface language, `shir.locale`, are stored).
+  state, `shir.diagrams`, the startup update check, `shir.updates`, the interface language, `shir.locale`, the theme and font size, `shir.settings`, the Ollama settings, `shir.ai`, and the tour state, `shir.help`, are stored).
 - Print layout beyond the setlist and song export (§ Print and export).

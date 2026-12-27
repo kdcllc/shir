@@ -11,6 +11,23 @@ export async function waitForShell(): Promise<void> {
     timeoutMsg: "the Shir window never rendered the song pane",
   });
   await tid("song-list").waitForExist({ timeout: 30_000 });
+  await dismissTour();
+}
+
+/**
+ * Marks the first-run tour done and reloads, on a profile that has not seen it.
+ * `navigator.webdriver` is false under WebKitGTK, so the app cannot tell.
+ */
+async function dismissTour(): Promise<void> {
+  const seeded = await browser.execute(() => {
+    if (localStorage.getItem("shir.help") !== null) return false;
+    localStorage.setItem("shir.help", JSON.stringify({ tourDone: true }));
+    return true;
+  });
+  if (!seeded) return;
+  await browser.refresh();
+  await tid("song-list").waitForExist({ timeout: 30_000 });
+  await tid("tour").waitForExist({ reverse: true });
 }
 
 /**
