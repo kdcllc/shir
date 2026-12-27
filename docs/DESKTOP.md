@@ -74,8 +74,8 @@ element and moves focus to the main content.
   library column, the skip link, the Back button, the Settings and Help views,
   the guided tour and the shortcut sheet. The print CSS in
   `App.module.css` also hides the rail, the library column, the skip link and
-  Back, but keeps the grid and the song pane's padding, so the printed pane
-  keeps its screen width. A print started while Settings or Help is shown
+  Back, empties their grid tracks and removes the song pane's inline padding, so
+  the printed pane spans the page. A print started while Settings or Help is shown
   prints the hidden song pane (the selected song).
 - Colour rule: desktop stylesheets take their colours from the theme tokens of
   `styles/tokens.css` (§ Appearance). The only CSS system colours allowed are
@@ -331,8 +331,11 @@ chord-core (`buildExportDocument`, `buildExportSong`, `directionalCells`;
 transpose and capo, without a cover page, under the song's title. A failure
 shows the `exportSongFailed` alert in `app-notice`; a failed setlist export
 shows `exportFailed`. A print started while Settings or Help is shown prints the
-selected song, and the on-screen song pane prints at its screen width
-(§ Layout).
+selected song. In the viewer's print layout the song pane gets the whole page:
+no rail or library columns and no inline pane padding (§ Layout). For the print,
+chord-render pins the `SongView` root to `--chord-print-inline-size` (180 mm by
+default) and reruns the overlap pass at that width, on `beforeprint` and on
+print-media change, and removes the pin on `afterprint`.
 
 - Print and Export PDF (`apps/desktop/src/export/printExport.ts`): both open
   the webview's print dialog; Export PDF additionally sets `document.title` to
@@ -898,9 +901,14 @@ not copy automatically. The prompt is selected: press Ctrl+C.`. The status
   the reply field and is read at once, like a pasted reply read with
   `Read songs`. Errors are localized (not running, timeout, model not found,
   invalid address, or the failure detail); when the server is not running an
-  `Open Settings` button appears. After `Stop` the status shows `Cancelled.`.
-  Otherwise (attach mode, no prompt yet or no model) the step shows
-  `localModelSetupHint`, a hint button and `Set up a local model in Settings`.
+  `Open Settings` button appears; a server that answers but is not Ollama
+  (`notOllama`) shows the not-running notice too. After `Stop` the status shows
+  `Cancelled.`. The `Run with local model` button is described by the model name
+  (`aria-describedby`). Otherwise the step shows a hint button and, with no
+  model set, `localModelSetupHint` and `Set up a local model in Settings`; with
+  a model set (attach mode, or no prompt yet) it shows `localModelNeedsText`
+  (`Running a local model needs the song's text. Choose “Extract the text from a
+document” to run it here.`) and no setup button.
 - `Reply`: a text area (`ai-reply`, `dir="auto"`, label `Paste the AI reply
 here`). `Read songs` (`ai-parse`) is disabled while the reply is blank. It
   lists the songs found (`ai-songs`, one `ai-song` per song): the title, or
@@ -1006,15 +1014,23 @@ The AI settings are stored in `shir.ai` (`aiPrefs.ts`):
 
 - Server URL, default `http://localhost:11434`. Only loopback, private and
   link-local addresses, `localhost` and `*.local` names are accepted, over
-  `http` or `https`, without a user name or password.
+  `http` or `https`, without a user name or password. A `localhost` or `*.local`
+  name is resolved, every resolved address must be loopback, private or
+  link-local, and the request connects only to the checked addresses. A reply
+  body over 8 MiB is refused.
 - `Test connection`, which shows the server version and reloads the models.
 - A model list with `Refresh models`. The list also loads when the section
-  opens, and a stored model that the server does not list stays selected.
+  opens, silently (no status or error), and a stored model that the server does
+  not list stays selected.
 - A request timeout of 10 to 600 seconds, default 120.
 
-A status region reports: connected, checking, not running, timeout, invalid
-address, connection failed, no models installed and selected model not
-installed.
+A status region reports: connected, checking, not running, not an Ollama server,
+timeout, invalid address, connection failed, no models installed and selected
+model not installed. A failure shows only after `Test connection` or
+`Refresh models`. A 404 from `/api/version` or `/api/tags` reports
+`settingsNotOllama` (`That address answered, but it is not an Ollama server.`);
+a 404 from `/api/generate` means the model was not found. The status area
+reserves room for three lines.
 
 ## Help, tour and shortcuts
 
@@ -1026,7 +1042,8 @@ text in the current interface language and ignores niqqud. `Start tour`
 
 The guided tour (`GuidedTour`) has five steps: the nav rail, search, the library
 filters, the song pane and Settings. It opens once, after the library has loaded
-and with no dialog open. `Done`, `Skip` or Escape closes it and stores
+and with no dialog open. `Done`, `Skip` or Escape closes it (Escape from any
+focus, unless the focused control already used the key) and stores
 `{"tourDone":true}` in `shir.help` (`helpPrefs.ts`). It does not open by itself
 under browser automation (`navigator.webdriver`) or when
 `window.__SHIR_NO_TOUR__` is `true`.
@@ -1043,7 +1060,8 @@ Keyboard shortcuts (`shortcuts.ts`, `useShortcuts.ts`):
 | Escape        | Close the open dialog      |
 
 The app-wide shortcuts are silent while a modal dialog is open, and `/` and `?`
-are left to text fields. `/`, `?` and Ctrl/⌘+, also work by physical key under a
+are left to text fields. All these shortcuts are also off while the guided tour
+is open. `/`, `?` and Ctrl/⌘+, also work by physical key under a
 Hebrew layout. A shortcut that switches view moves focus into that view. The
 sheet (`shortcut-sheet`, `ShortcutSheet`) lists these shortcuts.
 
@@ -1053,6 +1071,15 @@ The theme preference is light, dark or system, with colours from the CSS tokens
 of `styles/tokens.css`. `appearance.ts` sets `data-theme` and `--app-font-scale`
 on `<html>`; `main.tsx` applies the stored values before the first render. Print
 is forced black on white in every theme.
+
+## Running tests
+
+Run one desktop test file with
+`pnpm --filter desktop exec vitest run <pattern>`;
+`pnpm --filter desktop test -- <pattern>` does not filter.
+`pnpm --filter desktop screenshots` writes the site images to
+`apps/site/public/screenshots` and the per-view shots to
+`apps/desktop/web/.shots/g15` (gitignored).
 
 ## Test ids
 
@@ -1250,6 +1277,8 @@ is forced black on white in every theme.
 | `about-open`                    | `<button>`                 | Nav rail footer button; opens the About dialog                                 |
 | `about-dialog`                  | dialog container           | The About dialog (`role="dialog"`)                                             |
 | `about-version`                 | `<p>`                      | The version line                                                               |
+| `about-developer`               | `<p>`                      | Developer credit: Developed by King David Consulting LLC (kdcllc)              |
+| `about-website`                 | `<a>`                      | Link to <https://kdcllc.github.io/>, opened in the system browser              |
 | `about-status`                  | `<p>`                      | Update status line (polite live region)                                        |
 | `about-check`                   | `<button>`                 | Checks for updates                                                             |
 | `about-install`                 | `<button>`                 | Installs the available update and restarts; present only when one is available |
@@ -1306,7 +1335,6 @@ is forced black on white in every theme.
 | `searchLabel`          | `Search songs`                                                                                                               |
 | `searchPlaceholder`    | `Search title, artist or lyrics`                                                                                             |
 | `searchResults`        | `Search results`                                                                                                             |
-| `noResults`            | `No songs match`                                                                                                             |
 | `searchFailed`         | `Search failed`                                                                                                              |
 | `searchUnavailable`    | `Search unavailable: the song library could not be opened. Showing bundled songs.`                                           |
 | `loadingLibrary`       | `Loading songs…`                                                                                                             |
@@ -1417,7 +1445,6 @@ is forced black on white in every theme.
 | `fileFilterSongs`      | `Song files`                                                                                                                 |
 | `tabSongs`             | `Songs`                                                                                                                      |
 | `tabSetlists`          | `Setlists`                                                                                                                   |
-| `sidebarViews`         | `Sidebar view`                                                                                                               |
 | `setlistNameLabel`     | `Setlist name`                                                                                                               |
 | `createSetlist`        | `Create`                                                                                                                     |
 | `renameSetlist`        | `Rename`                                                                                                                     |
@@ -1525,7 +1552,10 @@ current language each time the dialog opens.
 | `aboutOpen` | `About Shir` |
 | `aboutTitle` | `About Shir` |
 | `aboutDescription` | `Hebrew and English guitar chord sheets, offline.` |
-| `aboutPrivacy` | `Shir works offline. It connects to the internet only to check for updates, which you can turn off below. Only when you use a local model does it also talk to the Ollama server address you set in Settings.` |
+| `aboutPrivacy` | `Shir works offline. It connects to the internet only to check for updates, which you can turn off below. It talks to the Ollama server address you set in Settings when you run a local model, and also when you test the connection or list models in Settings › AI. It opens https://kdcllc.github.io/ in your browser only when you click the link.` |
+| `aboutDeveloper` | `Developed by King David Consulting LLC (kdcllc)` |
+| `aboutWebsite` | `kdcllc.github.io` |
+| `aboutWebsiteLabel` | `Visit the King David Consulting LLC website (opens in your browser)` |
 | `aboutVersionUnknown` | `Version unknown` |
 | `updatesCheck` | `Check for updates` |
 | `updatesChecking` | `Checking for updates…` |
@@ -1573,6 +1603,7 @@ current language each time the dialog opens.
 | `settingsTestConnection` | `Test connection` |
 | `settingsChecking` | `Checking connection…` |
 | `settingsNotRunning` | `Ollama is not running at this address.` |
+| `settingsNotOllama` | `That address answered, but it is not an Ollama server.` |
 | `settingsTimeout` | `The server did not answer in time.` |
 | `settingsInvalidUrl` | `Invalid address. Use a local http or https URL.` |
 | `settingsConnectionFailed` | `The connection failed.` |
@@ -1585,6 +1616,7 @@ current language each time the dialog opens.
 | `localModelRunning` | `Running…` |
 | `localModelCancel` | `Stop` |
 | `localModelSetupHint` | `You can also run the prompt with a model on your computer.` |
+| `localModelNeedsText` | `Running a local model needs the song's text. Choose “Extract the text from a document” to run it here.` |
 | `localModelSetup` | `Set up a local model in Settings` |
 | `localModelOpenSettings` | `Open Settings` |
 | `localModelNotRunning` | `Ollama is not running. Start it and try again.` |
@@ -1666,10 +1698,19 @@ the strip follows the document direction. Word export is unchanged.
 
 A button (`about-open`) in the nav rail footer opens the About dialog
 (`AboutDialog`): app name, version (from the app plugin; `aboutVersionUnknown`
-when it fails), the privacy line (`aboutPrivacy`, which covers the update check
-and the local Ollama server), a polite status line, `about-check`,
+when it fails), the privacy line (`aboutPrivacy`, which covers the update check,
+the Ollama server, both when running a local model and when testing the
+connection or listing models in Settings › AI, and the developer link), the
+credit `aboutDeveloper` (`Developed by King David Consulting LLC (kdcllc)`,
+`about-developer`), the `aboutWebsite` link (`kdcllc.github.io`,
+`about-website`), a polite status line, `about-check`,
 `about-install` (only when an update is available), the `about-auto-check`
 checkbox and `about-close`. Escape closes it and focus returns to the button.
+
+The link opens `https://kdcllc.github.io/` in the system browser through
+`@tauri-apps/plugin-opener`; `openExternal.ts` refuses any other origin, and the
+`opener` capability (`src-tauri/capabilities/opener.json`) allows only
+`https://kdcllc.github.io/*`.
 
 Updates go through `updater.ts`, the only module that imports the updater,
 process and app plugins. The `useUpdates` hook holds the state (idle, checking,

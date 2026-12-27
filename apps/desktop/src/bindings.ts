@@ -112,7 +112,7 @@ export type OllamaError = {
 };
 
 /**  Category of an Ollama failure. */
-export type OllamaErrorKind = "invalidUrl" | "unreachable" | "timeout" | "modelNotFound" | "http" | "badResponse" | "cancelled";
+export type OllamaErrorKind = "invalidUrl" | "unreachable" | "timeout" | "modelNotFound" | "http" | "badResponse" | "cancelled" | "notOllama";
 
 /**  An installed model. */
 export type OllamaModel = OllamaModel_Serialize | OllamaModel_Deserialize;

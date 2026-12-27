@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { AI_SONG_DELIMITER, buildAiPrompt } from "chord-core";
+import { AI_SONG_DELIMITER, buildAiPrompt, parseAiReply } from "chord-core";
 import type { AiReplySong } from "chord-core";
 import type { AiPrefs } from "../aiPrefs";
 import { OllamaFailure } from "../ollama";
@@ -9,6 +9,11 @@ import type { OllamaErrorKind } from "../ollama";
 import { STRINGS } from "../strings";
 import { AiImportDialog } from "./AiImportDialog";
 import type { AiImportDialogProps, LocalModel } from "./AiImportDialog";
+
+vi.mock("chord-core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("chord-core")>();
+  return { ...actual, parseAiReply: vi.fn(actual.parseAiReply) };
+});
 
 const ONE = "{title: Garden Gate}\n[C]Open the [G]gate";
 const TWO = "{title: River Bend}\n[Am]Follow the [F]water";
@@ -72,12 +77,30 @@ describe("AiImportDialog with a local model", () => {
     expect(setupButton()).toBeNull();
   });
 
+  it("describes the run button with the model name", () => {
+    setup();
+    const id = runButton()!.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(id)?.textContent).toContain("llama3.2");
+  });
+
+  it("says a configured model needs the text in attach mode", () => {
+    setup({ initial: undefined, onOpenSettings: vi.fn() });
+    expect(runButton()).toBeNull();
+    expect(screen.getByText(STRINGS.localModelNeedsText)).toBeInTheDocument();
+    expect(screen.queryByText(STRINGS.localModelSetupHint)).toBeNull();
+    expect(setupButton()).toBeNull();
+  });
+
   it.each([
+    ["text mode", {}],
     ["attach mode", { initial: undefined }],
-    ["no model", { readAi: () => ({ ...PREFS, model: null }) }],
-  ])("shows the setup hint instead in %s", (_name, props) => {
+  ])("offers setup in %s without a model", (_name, props) => {
     const onOpenSettings = vi.fn();
-    setup({ ...props, onOpenSettings });
+    setup({
+      ...props,
+      readAi: () => ({ ...PREFS, model: null }),
+      onOpenSettings,
+    });
     expect(runButton()).toBeNull();
     expect(screen.getByText(STRINGS.localModelSetupHint)).toBeInTheDocument();
     expect(
@@ -154,16 +177,18 @@ describe("AiImportDialog with a local model", () => {
   });
 
   it("cancels when closed while running and ignores the late reply", async () => {
-    const { pending, generate, cancel, unmount } = setup();
-    const errors = vi.spyOn(console, "error");
+    const { pending, generate, cancel, onImport, unmount } = setup();
+    vi.mocked(parseAiReply).mockClear();
     run();
     unmount();
     expect(cancel).toHaveBeenCalledExactlyOnceWith(
       generate.mock.calls[0]![0].requestId,
     );
     await act(async () => pending.resolve(REPLY));
-    expect(errors).not.toHaveBeenCalled();
-    errors.mockRestore();
+    // The closed dialog does nothing with the reply, not even read its songs.
+    expect(parseAiReply).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("ai-songs")).toBeNull();
+    expect(onImport).not.toHaveBeenCalled();
   });
 
   it("does not cancel when closed while idle", () => {
@@ -182,6 +207,7 @@ describe("AiImportDialog with a local model", () => {
     ["invalidUrl", STRINGS.localModelInvalidUrl],
     ["cancelled", STRINGS.localModelCancelled],
     ["http", "The local model failed: \u2068boom\u2069"],
+    ["notOllama", STRINGS.localModelNotRunning],
   ])("shows the message for %s", async (kind, message) => {
     const onOpenSettings = vi.fn();
     const { pending } = setup({ onOpenSettings });
@@ -193,7 +219,7 @@ describe("AiImportDialog with a local model", () => {
     const open = screen.queryByRole("button", {
       name: STRINGS.localModelOpenSettings,
     });
-    expect(open !== null).toBe(kind === "unreachable");
+    expect(open !== null).toBe(kind === "unreachable" || kind === "notOllama");
     if (open !== null) {
       fireEvent.click(open);
       expect(onOpenSettings).toHaveBeenCalledTimes(1);

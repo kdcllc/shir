@@ -1,4 +1,8 @@
 .song {
+  /* Width the overlap pass pins and measures at while printing: A4 (210mm) less the
+     2 x 15mm @page margins (docs/BIDI.md, Print CSS). */
+  --chord-print-inline-size: 180mm;
+
   unicode-bidi: isolate;
   font-family: "Noto Sans Hebrew", Heebo, sans-serif;
 }

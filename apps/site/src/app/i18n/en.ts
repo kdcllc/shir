@@ -52,7 +52,7 @@ export const en = {
     "Order songs into a setlist and print it, save a PDF, or export a Word document.",
   "features.import.title": "Document import and Import with AI",
   "features.import.body":
-    "Bring songs in from documents, or copy a prompt to your own AI assistant and paste its reply back.",
+    "Bring songs in from documents, run a local AI model (Ollama) on your own computer, or copy a prompt to your own AI assistant and paste its reply back.",
   "features.updates.title": "In-app updates",
   "features.updates.body":
     "Shir checks GitHub for a new version, asks before installing, and verifies the update signature.",

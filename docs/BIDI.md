@@ -158,6 +158,11 @@ replies`.
   move the later chord away from the earlier one, so `padPair` tries earlier elements back toward the
   earlier chord's anchor and keeps the first that measurably widens the gap. The padding is still
   `padding-inline-end`.
+- `setPadding` is the pass's only writer of that padding. WebKit does not re-lay out an absolutely
+  positioned child of an inline when the inline's padding changes, so a padded anchor's own chord box
+  would keep its old place; after each change `setPadding` sets the box's `inset-inline-start` to
+  `1px`, flushes layout and removes it again, which unlike `display: none` keeps focus on a chord
+  button inside the box.
 - The measure/pad loop repeats at most 8 iterations per line and stops early when nothing changes.
 - `useChordOverlap` re-runs the pass when the root's inline size changes (ResizeObserver), on
   `loadingdone` and on `document.fonts.ready`. The song root exposes the completed-pass count as
@@ -167,6 +172,11 @@ replies`.
   (`apps/desktop/src/components/VisualEditor.tsx`) runs it on its own root with a `dep` that changes
   with the song and with entering or leaving lyric-edit mode, and exposes the count as
   `data-overlap-pass` too.
+- The hook also re-runs the pass on `beforeprint`, `afterprint` and a change of
+  `matchMedia("print")`. While printing it sets the root's `inline-size` to
+  `--chord-print-inline-size` (`180mm` when unset; `SongView.module.css` sets `180mm` on the song
+  root) and measures there, synchronously, so the printed width equals the measured one; after
+  printing the root's previous inline style is restored.
 - `computeOverlapPadding` is the pure logical-axis form of the same math.
 
 ## Chord diagrams
@@ -226,13 +236,18 @@ on lines, chord boxes stay absolutely positioned above their lyric (`inset-block
 `[data-ui-chrome]` is hidden with `display: none !important`. Checklist item 6 covers it.
 Print is forced black on white in every theme (`apps/desktop/src/styles/global.css`).
 
+Viewer print layout (`apps/desktop/src/App.module.css`): under `@media print` the song pane spans
+the whole page. The rail and library grid tracks are `0` wide, the rail, sidebar, skip link and Back
+button are `display: none`, and the pane has no inline padding. The chord padding need not match the
+screen, because the overlap pass re-measures at the print width (see "Overlap pass").
+
 Export print root (`apps/desktop/src/export/PrintDocument.module.css`, `printExport.ts`). The setlist
 and song exports (Print, Export PDF) mount a `PrintDocument` (`data-print-root`) appended to `body`.
 On screen it is laid out off-screen at `inline-size: 180mm` (A4 minus the 15 mm margins), never
 `display: none` or `visibility: hidden`, so the B4 overlap pass measures real boxes before printing.
 `printExport` sets `:root[data-printing="export"]`, then waits for the fonts and for every song body's `data-overlap-pass` to reach 1 (2 s cap) and two animation frames, and calls `window.print()`. Under
 `@media print` with `data-printing="export"`, `#root` is `display: none !important`, the print root
-becomes static with `inline-size: auto`, and each song after the first starts on a new page
+becomes static, keeping `inline-size: 180mm`, and each song after the first starts on a new page
 (`break-before: page`). `@page { size: a4; margin: 15mm }` is global.
 
 ## Word export

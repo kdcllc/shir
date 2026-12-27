@@ -280,6 +280,11 @@ function install(): void {
           blocks: [{ kind: "paragraph", text: String(w.__SHIR_DOCUMENT__) }],
           warnings: [],
         };
+      // External links: recorded on window.__openedUrls, never opened.
+      case "plugin:opener|open_url":
+        w.__openedUrls ??= [] as unknown[];
+        (w.__openedUrls as unknown[]).push(args?.url);
+        return null;
       case "plugin:app|version":
         return "0.2.0-test";
       case "plugin:updater|check": {

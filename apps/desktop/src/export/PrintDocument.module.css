@@ -56,7 +56,9 @@
 
   :root[data-printing="export"] [data-print-root] {
     position: static;
-    inline-size: auto;
+
+    /* The same width as on screen and as --chord-print-inline-size (SongView). */
+    inline-size: 180mm;
   }
 
   [data-print-song] + [data-print-song],

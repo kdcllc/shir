@@ -77,6 +77,22 @@ describe("useShortcuts", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("is silent while disabled and resumes when enabled again", () => {
+    const handler = vi.fn();
+    const { rerender } = renderHook(
+      ({ enabled }) => useShortcuts(handler, enabled),
+      { initialProps: { enabled: false } },
+    );
+    expect(press({ key: "F1" })).toBe(true);
+    expect(handler).not.toHaveBeenCalled();
+    rerender({ enabled: true });
+    press({ key: "F1" });
+    expect(handler).toHaveBeenCalledExactlyOnceWith("openHelp");
+    rerender({ enabled: false });
+    press({ key: "F1" });
+    expect(handler).toHaveBeenCalledOnce();
+  });
+
   it("stops listening when unmounted", () => {
     const handler = vi.fn();
     renderHook(() => useShortcuts(handler)).unmount();

@@ -44,7 +44,9 @@ pub fn run() {
 
     let smoke_mode = smoke::is_smoke_mode(std::env::var("SHIR_SMOKE").ok().as_deref());
 
-    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init());
     // Desktop-only: the frontend drives the update check; Rust never checks.
     #[cfg(desktop)]
     let builder = if updater_enabled(

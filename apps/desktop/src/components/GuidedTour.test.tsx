@@ -66,6 +66,28 @@ describe("GuidedTour", () => {
     expect(onClose.mock.calls).toEqual([[false], [false]]);
   });
 
+  it("skips on Escape with focus on a control outside the card", () => {
+    const button = document.createElement("button");
+    document.body.append(button);
+    added.push(button);
+    const onClose = vi.fn();
+    render(<GuidedTour open onClose={onClose} />);
+    button.focus();
+    fireEvent.keyDown(button, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("leaves an Escape that a control already handled", () => {
+    const input = document.createElement("input");
+    input.addEventListener("keydown", (e) => e.preventDefault());
+    document.body.append(input);
+    added.push(input);
+    const onClose = vi.fn();
+    render(<GuidedTour open onClose={onClose} />);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("takes focus and gives it back", () => {
     const button = document.createElement("button");
     document.body.append(button);

@@ -19,7 +19,7 @@ export interface SelectionBarProps {
   startRef?: DialogFocus["first"] | undefined;
 }
 
-/** Sidebar bar that enters select mode and holds its bulk controls. */
+/** Library pane bar that enters select mode and holds its bulk controls. */
 export function SelectionBar({
   selecting,
   count,

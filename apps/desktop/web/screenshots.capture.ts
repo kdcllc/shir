@@ -109,9 +109,9 @@ for (const lang of ["en", "he"] as const) {
   });
 }
 
-// The g15 views, per theme. Written to the untracked test-results folder so the
-// site's screenshots are not touched.
-const VIEWS_OUT = resolve(import.meta.dirname, "../test-results/g15-shots");
+// The g15 views, per theme. Written to the gitignored .shots folder, which later
+// test runs do not wipe, so the site's screenshots are not touched.
+const VIEWS_OUT = resolve(import.meta.dirname, ".shots/g15");
 
 for (const lang of ["en", "he"] as const) {
   for (const theme of ["light", "dark"] as const) {

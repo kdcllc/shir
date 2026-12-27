@@ -141,6 +141,149 @@ mod ollama {
             let (base, _rx) = stub(reply.clone());
             assert_eq!(generate(&base, LONG).unwrap_err().kind, kind, "{reply:?}");
         }
+        // The same 404 on the version and tag paths is not about a model.
+        let (base, _rx) = stub(http("404 Not Found", "", ""));
+        let e = block_on(check_impl(&http_client().unwrap(), &base, LONG)).unwrap_err();
+        assert_eq!(e.kind, NotOllama);
+        let (base, _rx) = stub(http("404 Not Found", "", ""));
+        let e = block_on(list_models_impl(&http_client().unwrap(), &base, LONG)).unwrap_err();
+        assert_eq!(e.kind, NotOllama);
+    }
+
+    const MAX_BODY: usize = 8 * 1024 * 1024;
+
+    fn check(base: &str) -> Result<OllamaVersion, OllamaError> {
+        block_on(check_impl(&http_client().unwrap(), base, LONG))
+    }
+
+    fn list(base: &str) -> Result<Vec<OllamaModel>, OllamaError> {
+        block_on(list_models_impl(&http_client().unwrap(), base, LONG))
+    }
+
+    #[test]
+    fn version_and_tags_404_mean_not_ollama() {
+        for body in ["", r#"{"error":"model 'm' not found"}"#] {
+            let (base, _rx) = stub(http("404 Not Found", "", body));
+            assert_eq!(check(&base).unwrap_err().kind, OllamaErrorKind::NotOllama);
+            let (base, _rx) = stub(http("404 Not Found", "", body));
+            assert_eq!(list(&base).unwrap_err().kind, OllamaErrorKind::NotOllama);
+        }
+        let wire = serde_json::to_value(OllamaErrorKind::NotOllama).unwrap();
+        assert_eq!(wire, "notOllama");
+    }
+
+    #[test]
+    fn generate_404_means_model_not_found() {
+        let (base, _rx) = stub(http("404 Not Found", "", ""));
+        let e = generate(&base, LONG).unwrap_err();
+        assert_eq!(e.kind, OllamaErrorKind::ModelNotFound);
+    }
+
+    #[test]
+    fn oversized_replies_are_refused() {
+        let over = MAX_BODY + 1;
+        // Only declared: the body never arrives, so the header alone must decide.
+        let declared = |status: &str| {
+            Some(format!(
+                "HTTP/1.1 {status}\r\ncontent-length: {over}\r\nconnection: close\r\n\r\n"
+            ))
+        };
+        // No length: the reply ends when the connection closes.
+        let streamed = |status: &str| {
+            Some(format!(
+                "HTTP/1.1 {status}\r\nconnection: close\r\n\r\n{}",
+                " ".repeat(over)
+            ))
+        };
+        for reply in [
+            declared("200 OK"),
+            declared("500 Internal Server Error"),
+            streamed("200 OK"),
+            streamed("404 Not Found"),
+        ] {
+            let (base, _rx) = stub(reply);
+            let e = check(&base).unwrap_err();
+            assert_eq!(e.kind, OllamaErrorKind::BadResponse);
+            assert_eq!(e.message, "reply too large");
+        }
+    }
+
+    #[test]
+    fn a_reply_of_exactly_the_limit_is_read() {
+        let json = r#"{"version":"1"}"#;
+        let body = format!("{json}{}", " ".repeat(MAX_BODY - json.len()));
+        assert_eq!(body.len(), MAX_BODY);
+        let (base, _rx) = stub(ok(&body));
+        assert_eq!(check(&base).unwrap().version, "1");
+    }
+
+    #[test]
+    fn resolved_addresses_must_be_local() {
+        let local = "127.0.0.1:11434".parse().unwrap();
+        let public = "8.8.8.8:11434".parse().unwrap();
+        assert_eq!(check_resolved("evil.local", &[local]), Ok(()));
+        for addrs in [vec![public], vec![local, public]] {
+            let e = check_resolved("evil.local", &addrs).unwrap_err();
+            assert_eq!(e.kind, OllamaErrorKind::InvalidUrl);
+            assert!(e.message.contains("evil.local"), "{}", e.message);
+            assert!(!e.message.contains("8.8.8.8"), "{}", e.message);
+        }
+        let e = check_resolved("evil.local", &[]).unwrap_err();
+        assert_eq!(e.kind, OllamaErrorKind::Unreachable);
+    }
+
+    #[test]
+    fn a_pinned_client_connects_only_through_the_given_addresses() {
+        let (base, rx) = stub(ok(r#"{"version":"1"}"#));
+        let addr: std::net::SocketAddr = base.strip_prefix("http://").unwrap().parse().unwrap();
+        // `.invalid` never resolves, so only the pinned address can reach the stub.
+        let client = pinned_to("pinned.invalid", &[addr]).unwrap();
+        let url = format!("http://pinned.invalid:{}/api/version", addr.port());
+        let response = block_on(client.get(url).send()).unwrap();
+        assert!(response.status().is_success());
+        assert!(rx.recv().unwrap().starts_with("GET /api/version "));
+    }
+
+    #[test]
+    fn localhost_is_resolved_and_reaches_the_server() {
+        let named = |base: String| base.replace("127.0.0.1", "localhost");
+        let (base, _rx) = stub(ok(r#"{"version":"1"}"#));
+        assert_eq!(check(&named(base)).unwrap().version, "1");
+        let (base, _rx) = stub(ok(r#"{"models":[]}"#));
+        assert_eq!(list(&named(base)).unwrap(), []);
+        let (base, _rx) = stub(ok(r#"{"response":"hi"}"#));
+        assert_eq!(generate(&named(base), LONG).unwrap(), "hi");
+    }
+
+    #[test]
+    fn dropping_a_generate_call_unregisters_and_aborts_it() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let (got_tx, got_rx) = channel();
+        let (closed_tx, closed_rx) = channel();
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            read_request(&mut stream);
+            got_tx.send(()).unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            // Ok(0) is the client hanging up; a timeout is an error.
+            let closed = matches!(stream.read(&mut [0u8; 1]), Ok(0));
+            closed_tx.send(closed).unwrap();
+        });
+        let requests = Arc::new(OllamaRequests::default());
+        let shared = requests.clone();
+        let call = spawn(async move {
+            let client = http_client()?;
+            generate_impl(&shared, &client, "d", &base, "m", "p", LONG).await
+        });
+        got_rx.recv().unwrap();
+        assert_eq!(requests.running_len(), 1);
+        call.abort();
+        assert!(block_on(call).is_err(), "the call was not dropped");
+        assert_eq!(requests.running_len(), 0);
+        assert!(closed_rx.recv().unwrap(), "the HTTP task kept running");
     }
 
     #[test]

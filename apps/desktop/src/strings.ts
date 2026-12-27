@@ -23,7 +23,6 @@ export const STRINGS = {
   searchLabel: "Search songs",
   searchPlaceholder: "Search title, artist or lyrics",
   searchResults: "Search results",
-  noResults: "No songs match",
   searchFailed: "Search failed",
   // prettier-ignore
   searchUnavailable: "Search unavailable: the song library could not be opened. Showing bundled songs.",
@@ -137,7 +136,6 @@ export const STRINGS = {
   fileFilterSongs: "Song files",
   tabSongs: "Songs",
   tabSetlists: "Setlists",
-  sidebarViews: "Sidebar view",
   setlistNameLabel: "Setlist name",
   createSetlist: "Create",
   renameSetlist: "Rename",
@@ -219,7 +217,11 @@ export const STRINGS = {
   aboutTitle: "About Shir",
   aboutDescription: "Hebrew and English guitar chord sheets, offline.",
   // prettier-ignore
-  aboutPrivacy: "Shir works offline. It connects to the internet only to check for updates, which you can turn off below. Only when you use a local model does it also talk to the Ollama server address you set in Settings.",
+  aboutPrivacy: "Shir works offline. It connects to the internet only to check for updates, which you can turn off below. It talks to the Ollama server address you set in Settings when you run a local model, and also when you test the connection or list models in Settings › AI. It opens https://kdcllc.github.io/ in your browser only when you click the link.",
+  aboutDeveloper: "Developed by King David Consulting LLC (kdcllc)",
+  aboutWebsite: "kdcllc.github.io",
+  // prettier-ignore
+  aboutWebsiteLabel: "Visit the King David Consulting LLC website (opens in your browser)",
   aboutVersionUnknown: "Version unknown",
   updatesCheck: "Check for updates",
   updatesChecking: "Checking for updates…",
@@ -268,6 +270,7 @@ export const STRINGS = {
   settingsTestConnection: "Test connection",
   settingsChecking: "Checking connection…",
   settingsNotRunning: "Ollama is not running at this address.",
+  settingsNotOllama: "That address answered, but it is not an Ollama server.",
   settingsTimeout: "The server did not answer in time.",
   settingsInvalidUrl: "Invalid address. Use a local http or https URL.",
   settingsConnectionFailed: "The connection failed.",
@@ -281,6 +284,8 @@ export const STRINGS = {
   localModelCancel: "Stop",
   // prettier-ignore
   localModelSetupHint: "You can also run the prompt with a model on your computer.",
+  // prettier-ignore
+  localModelNeedsText: "Running a local model needs the song's text. Choose “Extract the text from a document” to run it here.",
   localModelSetup: "Set up a local model in Settings",
   localModelOpenSettings: "Open Settings",
   localModelNotRunning: "Ollama is not running. Start it and try again.",

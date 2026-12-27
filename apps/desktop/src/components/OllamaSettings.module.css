@@ -36,9 +36,10 @@
   cursor: pointer;
 }
 
-/* Room for two lines, so a new message does not push the next section. */
+/* Room for all three messages, so none of them pushes the next section. */
 .status {
-  min-block-size: 3.5em;
+  min-block-size: 4.5em;
+  line-height: 1.5;
 }
 
 .status p {

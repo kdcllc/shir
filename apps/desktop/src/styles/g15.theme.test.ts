@@ -75,11 +75,14 @@ describe("theme tokens", () => {
   it.each([
     ["light", light],
     ["dark", dark],
+    ["system", systemDark],
   ])("%s text pairs meet WCAG AA 4.5:1", (_name, p) => {
     for (const [fg, bg] of [
       ["--text", "--surface"],
       ["--text-muted", "--surface"],
       ["--accent-text", "--accent"],
+      ["--danger", "--surface"],
+      ["--success", "--surface"],
     ] as const) {
       expect(contrast(p[fg]!, p[bg]!), `${fg} on ${bg}`).toBeGreaterThanOrEqual(
         4.5,
@@ -156,6 +159,20 @@ describe("stylesheets follow the forced theme", () => {
   });
 });
 
+/** Selectors that lower opacity without applying only to a disabled control. */
+function dimmedSelectors(css: string): string[] {
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)]
+    .filter(([, selector, body]) =>
+      [...body!.matchAll(/(?<![\w-])opacity\s*:\s*([\d.]+%?)/gu)].some(
+        (m) =>
+          parseFloat(m[1]!) < (m[1]!.endsWith("%") ? 100 : 1) &&
+          // `:not(:disabled)` names the enabled state, so it earns no exemption.
+          !selector!.replace(/:not\([^)]*\)/gu, "").includes(":disabled"),
+      ),
+    )
+    .map(([, selector]) => selector!.trim());
+}
+
 describe("locale toggle, list, header and control colours", () => {
   const modules = [
     "LocaleToggle",
@@ -165,18 +182,45 @@ describe("locale toggle, list, header and control colours", () => {
     "LibraryControls",
   ].map((n) => `components/${n}.module.css`);
 
-  it.each(modules)("%s dims nothing but disabled controls", (file) => {
-    const dimmed = [...read(file).matchAll(/([^{}]+)\{([^{}]*)\}/gu)]
-      .filter(([, selector, body]) =>
-        [...body!.matchAll(/(?<![\w-])opacity\s*:\s*([\d.]+%?)/gu)].some(
-          (m) =>
-            parseFloat(m[1]!) < (m[1]!.endsWith("%") ? 100 : 1) &&
-            !selector!.includes(":disabled"),
-        ),
-      )
-      .map(([, selector]) => selector!.trim());
-    expect(dimmed).toEqual([]);
+  it("exempts :disabled but not :not(:disabled) from the opacity ban", () => {
+    expect(dimmedSelectors(".x:hover:not(:disabled){opacity:.5}")).toEqual([
+      ".x:hover:not(:disabled)",
+    ]);
+    expect(dimmedSelectors(".x:disabled{opacity:.5}")).toEqual([]);
   });
+
+  it.each(modules)("%s dims nothing but disabled controls", (file) => {
+    expect(dimmedSelectors(read(file))).toEqual([]);
+  });
+
+  /** Alpha colour syntax, and opacity on anything but a disabled control. */
+  const alphaUses = (css: string): string[] => [
+    ...(css.match(
+      /(?:rgba|hsla)\(|\/\s*[\d.]+%?\s*\)|#[0-9a-f]{8}(?![0-9a-f])/giu,
+    ) ?? []),
+    ...dimmedSelectors(css),
+  ];
+
+  it("recognises each kind of alpha colour", () => {
+    for (const css of [
+      ".a{color:rgba(0,0,0,.5)}",
+      ".a{color:hsla(0,0%,0%,.5)}",
+      ".a{color:rgb(0 0 0 / 50%)}",
+      ".a{color:hsl(0 0% 0% / 0.5)}",
+      ".a{color:#00000080}",
+      ".a{opacity:.5}",
+    ]) {
+      expect(alphaUses(css), css).toHaveLength(1);
+    }
+    expect(alphaUses(".a{color:#000000;grid-column:2 / -1}")).toEqual([]);
+  });
+
+  it.each(["SongHeader", "SongIndex", "SongList"])(
+    "%s uses no alpha colours",
+    (name) => {
+      expect(alphaUses(read(`components/${name}.module.css`))).toEqual([]);
+    },
+  );
 });
 
 describe("no system colours", () => {
@@ -208,9 +252,13 @@ describe("no system colours", () => {
     "giu",
   );
 
-  /** System colours named in declaration values; selectors are not looked at. */
+  /*
+   * System colours named in declaration values; selectors are not looked at.
+   * The `}` in the lookbehind catches a declaration that follows a nested rule.
+   * LinkText is only detectable statically: the browser sweep cannot see it.
+   */
   const systemColours = (css: string): string[] =>
-    [...css.matchAll(/(?<=[{;]\s*)[\w-]+\s*:([^;{}]*)(?=[;}])/gu)].flatMap(
+    [...css.matchAll(/(?<=[{;}]\s*)[\w-]+\s*:([^;{}]*)(?=[;}])/gu)].flatMap(
       (declaration) => declaration[1]!.match(keyword) ?? [],
     );
 
@@ -220,6 +268,12 @@ describe("no system colours", () => {
       systemColours("@media print { a:hover { color: graytext } }"),
     ).toEqual(["graytext"]);
     expect(systemColours(".a { border: 1px solid Mark; }")).toEqual(["Mark"]);
+  });
+
+  it("catches a declaration that follows a nested rule", () => {
+    expect(systemColours(".a{ .b{color:red} color: LinkText; }")).toEqual([
+      "LinkText",
+    ]);
   });
 
   it("ignores class names and token names that spell a keyword", () => {

@@ -26,6 +26,7 @@ time = { version = "=0.3.55", features = ["formatting", "parsing"] }
 unicode-normalization = "=0.1.26"
 thiserror = "=2.0.21"
 tauri-plugin-dialog = "=2.8.4"
+tauri-plugin-opener = "=2.7.3"
 zip = { version = "=9.4.2", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 quick-xml = "=0.42.0"
 encoding_rs = "=0.8.44"

@@ -26,7 +26,7 @@ function isRtl(el: Element): boolean {
   return dir === "rtl";
 }
 
-/** Sidebar controls: sort order and language filter (database mode). */
+/** Library pane controls: sort order and language filter (database mode). */
 export function LibraryControls({
   sort,
   language,

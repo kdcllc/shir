@@ -222,70 +222,109 @@ test.describe("print media (built frontend)", () => {
   }
 
   for (const view of ["songs", "settings"] as const) {
-    // The ResizeObserver stays live: the printed pane must keep the screen's
-    // width, or the chords move under the padding measured there.
+    // The ResizeObserver stays live: print media alone re-pads the chords at the
+    // printable width.
     test(`a dense song keeps its chord layout in print from ${view}`, async ({
       page,
     }) => {
       await openApp(page);
       await openSong(page, DENSE.title);
       await settle(page);
-      const pane = page.getByTestId("song-pane");
-      const box = () =>
-        pane.evaluate((el) => {
-          const style = getComputedStyle(el);
-          return {
-            inlineSize: el.getBoundingClientRect().width,
-            paddingStart: style.paddingInlineStart,
-            paddingEnd: style.paddingInlineEnd,
-          };
-        });
-      const onScreen = await box();
       if (view === "settings") {
         await page.getByTestId("nav-settings").click();
         await expect(page.getByTestId("settings-view")).toBeVisible();
         await settle(page);
       }
+      const printable = await page.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.style.inlineSize = "180mm";
+        document.body.append(probe);
+        const px = Number.parseFloat(getComputedStyle(probe).inlineSize);
+        probe.remove();
+        return px;
+      });
 
       await page.emulateMedia({ media: "print" });
       for (const wait of [0, 3000]) {
         await page.waitForTimeout(wait);
         const { anchors, maxDelta } = await chordGeometry(page);
         expect(anchors).toBeGreaterThan(5);
-        expect.soft(maxDelta, `maxDelta after ${wait} ms`).toBeLessThan(2);
-        expect
-          .soft(await chordOverlaps(page), `overlaps after ${wait} ms`)
-          .toBe(0);
-        expect.soft(await box(), `pane after ${wait} ms`).toEqual(onScreen);
+        expect(maxDelta, `maxDelta after ${wait} ms`).toBeLessThan(2);
+        expect(await chordOverlaps(page), `overlaps after ${wait} ms`).toBe(0);
+        const width = await page
+          .locator("[data-song]")
+          .evaluate((el) => el.getBoundingClientRect().width);
+        expect(
+          Math.abs(width - printable),
+          `song width after ${wait} ms`,
+        ).toBeLessThan(1);
       }
     });
   }
 
-  for (const view of ["settings", "help"] as const) {
-    // A real print does not wait for ResizeObserver: the padding the overlap
-    // pass wrote for the screen must still be there under Settings and Help.
-    test(`a dense song prints without chord overlaps from ${view}`, async ({
+  for (const viewport of [null, 800]) {
+    for (const view of ["settings", "help"] as const) {
+      // A real print does not wait for ResizeObserver: the padding the overlap
+      // pass wrote for the screen must still be there under Settings and Help.
+      test(`a dense song prints without chord overlaps from ${view}${viewport ? ` at ${viewport}px` : ""}`, async ({
+        page,
+      }) => {
+        if (viewport)
+          await page.setViewportSize({ width: viewport, height: 900 });
+        await page.addInitScript(freezableResizeObserver);
+        await openApp(page);
+        await openSong(page, DENSE.title);
+        await settle(page);
+        expect(await chordOverlaps(page)).toBe(0);
+        const pane = page.getByTestId("song-pane");
+        const width = () => pane.evaluate((el) => el.clientWidth);
+        const songsWidth = await width();
+
+        await page.getByTestId(`nav-${view}`).click();
+        await expect(page.getByTestId(`${view}-view`)).toBeVisible();
+        await settle(page);
+        expect(await width()).toBe(songsWidth);
+        await page.evaluate(() =>
+          Object.assign(window, { __freezeResize: true }),
+        );
+        await page.emulateMedia({ media: "print" });
+        await expect(page.getByTestId("song-title")).toBeVisible();
+        expect(await chordOverlaps(page)).toBe(0);
+      });
+    }
+  }
+
+  // A narrow window: the pane is narrower than the paper, so only the print
+  // handlers (not the frozen ResizeObserver) can re-pad at the printed width.
+  for (const view of ["songs", "settings"] as const) {
+    test(`a dense song is re-padded for paper from ${view} at 800px`, async ({
       page,
     }) => {
+      await page.setViewportSize({ width: 800, height: 900 });
       await page.addInitScript(freezableResizeObserver);
       await openApp(page);
       await openSong(page, DENSE.title);
       await settle(page);
-      expect(await chordOverlaps(page)).toBe(0);
-      const pane = page.getByTestId("song-pane");
-      const width = () => pane.evaluate((el) => el.clientWidth);
-      const songsWidth = await width();
-
-      await page.getByTestId(`nav-${view}`).click();
-      await expect(page.getByTestId(`${view}-view`)).toBeVisible();
-      await settle(page);
-      expect.soft(await width()).toBe(songsWidth);
-      await page.evaluate(() =>
-        Object.assign(window, { __freezeResize: true }),
-      );
+      if (view === "settings") {
+        await page.getByTestId("nav-settings").click();
+        await expect(page.getByTestId("settings-view")).toBeVisible();
+        await settle(page);
+      }
+      await page.evaluate(() => {
+        Object.assign(window, { __freezeResize: true });
+        window.dispatchEvent(new Event("beforeprint"));
+      });
       await page.emulateMedia({ media: "print" });
-      await expect(page.getByTestId("song-title")).toBeVisible();
+      await settle(page);
+      const { anchors, maxDelta } = await chordGeometry(page);
+      expect(anchors).toBeGreaterThan(5);
+      expect(maxDelta).toBeLessThan(2);
       expect(await chordOverlaps(page)).toBe(0);
+      // Measured at the printable width: 180mm at 96 px per inch.
+      const width = await page
+        .locator("[data-song]")
+        .evaluate((el) => el.getBoundingClientRect().width);
+      expect(Math.abs(width - (180 / 25.4) * 96)).toBeLessThan(1);
     });
   }
 

@@ -20,6 +20,7 @@ const KINDS: OllamaErrorKind[] = [
   "http",
   "badResponse",
   "cancelled",
+  "notOllama",
 ];
 
 const request = {

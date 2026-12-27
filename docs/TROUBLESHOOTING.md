@@ -108,19 +108,25 @@ import behaves.
 Import with AI can run its prompt on an [Ollama](https://ollama.com) server you set in Settings > AI
 (default `http://localhost:11434`). Copy and paste into a chat AI works without it.
 
+Opening Settings > AI loads the model list without reporting a failure. Use Test connection or
+Refresh models to see the error.
+
 - **"Ollama is not running at this address." or, on Run with local model, "Ollama is not running.
   Start it and try again."** Start the server with `ollama serve` and check the URL, then use
   Test connection.
 - **"Invalid address. Use a local http or https URL."** Only `http` or `https` URLs on `localhost`,
   a `*.local` name or a loopback, private or link-local address are allowed, without a user name or
-  password.
+  password. A `localhost` or `*.local` name is resolved, and every address it resolves to must be
+  loopback, private or link-local.
 - **The server or the model does not answer in time.** Raise "Request timeout (seconds)", which
   accepts 10 to 600 (default 120) and applies to Run with local model. Test connection and the
   model list have a fixed 5 second limit.
 - **"No models installed" or the chosen model is not installed or not found.** Run
   `ollama pull <model>`, then use Refresh models, or choose another model.
-- **"The connection failed."** The address answers but is not an Ollama server (for example it
-  returns 404), or the reply could not be used. Check the URL and port.
+- **"That address answered, but it is not an Ollama server."** The address returns 404 for Ollama's
+  version or model list. Check the URL and port.
+- **"The connection failed."** The server answered with another error status, or with a reply that
+  could not be used (unreadable, or larger than 8 MiB). Check the URL and port.
 
 ## Real-app E2E (`e2e/`)
 

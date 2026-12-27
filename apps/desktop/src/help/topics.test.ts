@@ -31,4 +31,33 @@ describe("HELP_TOPICS", () => {
     );
     expect(refs).toEqual(SHORTCUTS.map((s) => s.id));
   });
+
+  const bodyText = (id: string, locale: "en" | "he") =>
+    JSON.stringify(HELP_TOPICS.find((t) => t.id === id)!.body[locale]);
+
+  it("words the AI import cancel like the Stop button", () => {
+    const en = bodyText("ai-import", "en");
+    const he = bodyText("ai-import", "he");
+    expect(en).toContain("Stop");
+    expect(he).toContain("לעצור");
+    for (const text of [en, he]) {
+      expect(text).not.toContain("cancel while it runs");
+      expect(text).not.toContain("לבטל בזמן ההרצה");
+    }
+  });
+
+  it("describes the quiet model check and names Test and Refresh", () => {
+    const en = bodyText("ollama", "en");
+    const he = bodyText("ollama", "he");
+    expect(en).toContain("quietly");
+    expect(en).toContain(
+      "only after you press Test connection or Refresh models",
+    );
+    expect(en).not.toContain("does not contact Ollama until");
+    expect(he).toContain("בשקט");
+    expect(he).toContain(
+      "רק אחרי לחיצה על „לבדוק חיבור” או „לרענן את רשימת המודלים”",
+    );
+    expect(he).not.toContain("לא פונה אל Ollama עד");
+  });
 });

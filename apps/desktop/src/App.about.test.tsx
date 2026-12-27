@@ -54,6 +54,11 @@ describe("App About and updates", () => {
     trigger.focus();
     fireEvent.click(trigger);
     expect(await screen.findByTestId("about-dialog")).toBeInTheDocument();
+    expect(screen.getByTestId("about-developer")).toBeVisible();
+    expect(screen.getByTestId("about-developer")).toHaveTextContent(
+      "Developed by King David Consulting LLC (kdcllc)",
+    );
+    expect(screen.getByTestId("about-website")).toBeVisible();
     fireEvent.keyDown(screen.getByTestId("about-dialog"), { key: "Escape" });
     expect(screen.queryByTestId("about-dialog")).toBeNull();
     expect(trigger).toHaveFocus();
