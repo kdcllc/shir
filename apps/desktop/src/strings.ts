@@ -219,7 +219,7 @@ export const STRINGS = {
   aboutTitle: "About Shir",
   aboutDescription: "Hebrew and English guitar chord sheets, offline.",
   // prettier-ignore
-  aboutPrivacy: "Shir works offline. Its only network request is the update check, which you can turn off below.",
+  aboutPrivacy: "Shir works offline. It connects to the internet only to check for updates, which you can turn off below. Only when you use a local model does it also talk to the Ollama server address you set in Settings.",
   aboutVersionUnknown: "Version unknown",
   updatesCheck: "Check for updates",
   updatesChecking: "Checking for updates…",

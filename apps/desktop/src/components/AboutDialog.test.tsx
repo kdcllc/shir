@@ -33,6 +33,16 @@ async function open(state: UpdateState, version = "1.2.3") {
 }
 
 describe("AboutDialog", () => {
+  it("states the privacy line with the local model server in EN and HE", () => {
+    const en = i18n.getFixedT("en")("aboutPrivacy");
+    const he = i18n.getFixedT("he")("aboutPrivacy");
+    expect(en).toContain("Ollama");
+    expect(he).toContain("Ollama");
+    expect(en).not.toMatch(/only network request/i);
+    expect(he).not.toContain("הבקשה היחידה");
+    expect(he).not.toBe(en);
+  });
+
   it("is a labelled, described modal dialog that takes focus", async () => {
     await open({ kind: "idle" });
     const dialog = screen.getByRole("dialog");
